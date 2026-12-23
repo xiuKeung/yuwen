@@ -185,15 +185,17 @@ function renderWorkshopRecognition(questions, listening) {
 }
 
 function renderWorkshopWriting(words) {
-  const results = words.map(() => ({ checking: false, kinds: new Set() }));
+  const results = words.map(() => ({ handwriting: null, pinyinWrong: false }));
   let writer;
   let autoRead;
+  let autoDemo;
   let stopHandwriting;
   function stopReading() {
     window.clearTimeout(autoRead);
     pinyinPlayback.stop();
   }
   function stopDemo() {
+    window.clearTimeout(autoDemo);
     writer?.showCharacter({ duration: 0 });
     writer = undefined;
   }
@@ -203,7 +205,7 @@ function renderWorkshopWriting(words) {
     stopHandwriting?.();
   }, { once: true });
 
-  function showWord(index, screenHandwriting = false) {
+  function showWord(index) {
     stopReading();
     stopDemo();
     stopHandwriting?.();
@@ -222,26 +224,24 @@ function renderWorkshopWriting(words) {
         <div class="workshop-actions workshop-model-actions">
           <button class="secondary workshop-listen" type="button">听读音</button>
           <button class="secondary workshop-strokes" type="button">演示笔顺</button>
-          <button class="secondary workshop-handwrite" type="button">屏幕手写</button>
+        </div>
+        <div class="workshop-start">
+          <button class="primary workshop-handwrite" type="button">开始屏幕手写</button>
+          <p>先手写这个字和拼音，再核对进入下一字。</p>
         </div>
         <p class="feedback" role="status"></p>
         <section class="workshop-handwriting" aria-label="屏幕手写" hidden></section>
-        <div class="workshop-actions workshop-writing-controls">
-          <button class="secondary" type="button" id="workshop-cover" aria-pressed="false">遮住范字和拼音</button>
-          <button class="primary" type="button" id="workshop-compare">写好了，对照检查</button>
-        </div>
-        <fieldset class="workshop-mark">
-          <legend>核对纸上的字和拼音，有错就勾选</legend>
-          <p class="handwriting-result" role="status" hidden></p>
+        <fieldset class="workshop-mark" hidden>
+          <legend>对照范例检查拼音</legend>
+          <p class="handwriting-result" role="status" tabindex="-1"></p>
           <div class="handwriting-review" hidden></div>
           <div class="workshop-actions">
-            <label><input type="checkbox" value="汉字">汉字写错</label>
             <label><input type="checkbox" value="拼音">拼音写错</label>
           </div>
         </fieldset>
         <div class="workshop-actions">
           <button class="secondary" type="button" id="workshop-previous">上一个</button>
-          <button class="primary" type="button" id="workshop-writing-next">${index + 1 === words.length ? "查看结果" : "下一个字"}</button>
+          <button class="primary" type="button" id="workshop-writing-next">${index + 1 === words.length ? "查看结果" : "下一个"}</button>
         </div>
       </div>`;
     const heading = body.querySelector("h3");
@@ -250,15 +250,12 @@ function renderWorkshopWriting(words) {
     const demo = body.querySelector(".workshop-strokes");
     const listen = body.querySelector(".workshop-listen");
     const handwrite = body.querySelector(".workshop-handwrite");
+    const start = body.querySelector(".workshop-start");
     const handwriting = body.querySelector(".workshop-handwriting");
     const feedback = body.querySelector(".feedback");
-    const isVisible = () => dialog.open && !model.classList.contains("covered");
-    const read = createWordReader(feedback, isVisible);
-    const cover = body.querySelector("#workshop-cover");
-    const controls = body.querySelector(".workshop-writing-controls");
+    const read = createWordReader(feedback);
     const marks = body.querySelector(".workshop-mark");
-    const checks = marks.querySelectorAll("input");
-    const hanziCheck = marks.querySelector('input[value="汉字"]').closest("label");
+    const pinyinCheck = marks.querySelector("input");
     const handwritingResult = marks.querySelector(".handwriting-result");
     const handwritingReview = marks.querySelector(".handwriting-review");
     const previous = body.querySelector("#workshop-previous");
@@ -268,7 +265,7 @@ function renderWorkshopWriting(words) {
     previous.hidden = index === 0;
     function queueReading() {
       autoRead = window.setTimeout(() => {
-        if (model.isConnected && isVisible()) read(word.pinyin);
+        if (model.isConnected && dialog.open) read(word.pinyin);
       }, 200);
     }
     listen.addEventListener("click", () => {
@@ -292,31 +289,39 @@ function renderWorkshopWriting(words) {
         charDataLoader: (_character, loaded) => loaded(strokeData)
       });
     }
-    demo.addEventListener("click", () => {
+    function playDemo() {
+      window.clearTimeout(autoDemo);
       demo.textContent = "重播笔顺";
       writer?.animateCharacter();
-    });
+    }
+    function queueDemo() {
+      if (!writer) return;
+      autoDemo = window.setTimeout(() => {
+        if (dialog.open && model.isConnected && !model.hidden) playDemo();
+      }, 200);
+    }
+    demo.addEventListener("click", playDemo);
 
     function showStage() {
-      heading.textContent = result.checking ? "对照范字和拼音" : "在纸上写下汉字和拼音";
-      marks.querySelector("legend").textContent = result.handwriting
-        ? "对照范例检查拼音"
-        : "核对纸上的字和拼音，有错就勾选";
-      hanziCheck.hidden = Boolean(result.handwriting);
-      handwritingResult.hidden = !result.handwriting;
+      const checked = Boolean(result.handwriting);
+      heading.hidden = checked;
+      heading.textContent = "观察范字，准备手写";
+      handwrite.textContent = checked ? "再写一次" : "开始屏幕手写";
+      start.querySelector("p").hidden = checked;
       if (result.handwriting) {
         const { hanzi, pinyinDrawing } = result.handwriting;
         handwritingResult.textContent = hanzi === "match" ? "汉字笔顺核对通过。" :
-          hanzi === "empty" ? "没有检测到汉字笔迹。" : "汉字笔顺还没有全部匹配，请对照范字。";
+          hanzi === "empty" ? "没有检测到汉字笔迹。" : "";
+        handwritingResult.hidden = !handwritingResult.textContent;
         handwritingReview.replaceChildren();
         if (pinyinDrawing) handwritingReview.append(pinyinDrawing);
         handwritingReview.hidden = !pinyinDrawing;
       }
-      controls.hidden = result.checking;
-      marks.hidden = !result.checking;
-      for (const checkbox of checks) checkbox.checked = result.kinds.has(checkbox.value);
-      next.hidden = !result.checking;
-      heading.focus();
+      marks.hidden = !checked;
+      pinyinCheck.checked = result.pinyinWrong;
+      next.hidden = !checked;
+      const focusTarget = checked ? (handwritingResult.hidden ? pinyinCheck : handwritingResult) : heading;
+      focusTarget.focus();
     }
 
     function leaveHandwriting() {
@@ -325,31 +330,27 @@ function renderWorkshopWriting(words) {
       handwriting.hidden = true;
       model.hidden = false;
       demo.hidden = !strokeData;
-      demo.disabled = false;
-      handwrite.hidden = false;
+      start.hidden = false;
       previous.hidden = index === 0;
       showStage();
+      queueDemo();
     }
-    function advance(stayInHandwriting) {
-      if (index + 1 < words.length) showWord(index + 1, stayInHandwriting);
+    function advance() {
+      if (index + 1 < words.length) showWord(index + 1);
       else showResult();
     }
 
     function startHandwriting() {
       stopReading();
+      window.clearTimeout(autoDemo);
       writer?.showCharacter({ duration: 0 });
-      model.classList.remove("covered");
       model.hidden = true;
-      cover.textContent = "遮住范字和拼音";
-      cover.setAttribute("aria-pressed", "false");
-      listen.disabled = false;
-      demo.hidden = handwrite.hidden = controls.hidden = marks.hidden = previous.hidden = next.hidden = true;
+      demo.hidden = start.hidden = marks.hidden = previous.hidden = next.hidden = true;
+      heading.hidden = false;
       heading.textContent = "在屏幕上写汉字和拼音";
       handwriting.hidden = false;
       stopHandwriting = mountWorkshopHandwriting(handwriting, word, assessment => {
         result.handwriting = assessment;
-        result.checking = true;
-        result.kinds.delete("汉字");
         leaveHandwriting();
         queueReading();
       }, leaveHandwriting);
@@ -357,55 +358,25 @@ function renderWorkshopWriting(words) {
     }
     handwrite.addEventListener("click", startHandwriting);
 
-    cover.addEventListener("click", () => {
-      const covered = model.classList.toggle("covered");
-      demo.disabled = covered;
-      listen.disabled = covered;
-      if (covered) {
-        stopReading();
-        feedback.textContent = "";
-        writer?.showCharacter({ duration: 0 });
-      } else {
-        queueReading();
-      }
-      cover.textContent = covered ? "显示范字和拼音" : "遮住范字和拼音";
-      cover.setAttribute("aria-pressed", String(covered));
+    pinyinCheck.addEventListener("change", () => {
+      result.pinyinWrong = pinyinCheck.checked;
     });
-    body.querySelector("#workshop-compare").addEventListener("click", () => {
-      result.checking = true;
-      const wasCovered = model.classList.contains("covered");
-      model.classList.remove("covered");
-      demo.disabled = false;
-      listen.disabled = false;
-      if (wasCovered) queueReading();
-      showStage();
-    });
-    for (const checkbox of checks) {
-      checkbox.addEventListener("change", () => {
-        if (checkbox.checked) result.kinds.add(checkbox.value);
-        else result.kinds.delete(checkbox.value);
-      });
-    }
     previous.addEventListener("click", () => showWord(index - 1));
-    next.addEventListener("click", () => advance(Boolean(result.handwriting)));
-    if (screenHandwriting) startHandwriting();
-    else showStage();
+    next.addEventListener("click", advance);
+    showStage();
+    queueDemo();
     queueReading();
   }
 
   function showResult() {
     stopReading();
     stopDemo();
-    activePractice.mistakes = words.flatMap((word, index) => {
-      const kinds = [...results[index].kinds];
-      return kinds.length ? [{ text: word.text, pinyin: word.pinyin, kinds }] : [];
-    });
-    const counts = ["汉字", "拼音"].map(kind => results.filter(result => result.kinds.has(kind)).length);
-    const hanziSummary = results.some(result => !result.handwriting) ? `汉字写错 ${counts[0]} 个 · ` : "";
+    activePractice.mistakes = words.flatMap((word, index) =>
+      results[index].pinyinWrong ? [{ text: word.text, pinyin: word.pinyin, kinds: ["拼音"] }] : []);
     body.innerHTML = `
       <div class="workshop-round">
         <h3>写字练习完成</h3>
-        <p>${hanziSummary}拼音写错 ${counts[1]} 个</p>
+        <p>拼音写错 ${activePractice.mistakes.length} 个</p>
         <ul class="workshop-mistakes" hidden></ul>
         <button type="button" class="secondary" id="workshop-check-again">返回订正</button>
       </div>`;

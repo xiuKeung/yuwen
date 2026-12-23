@@ -63,35 +63,29 @@ button:disabled { cursor: default; }
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 218px;
+  min-height: 100px;
   overflow: hidden;
-  margin-top: 26px;
-  border-radius: 26px;
-  color: #fffaf0;
-  background: radial-gradient(ellipse at 84% 100%, #356956 0%, transparent 56%), #173d33;
+  margin-top: 20px;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #e7edde, #f7f2de);
+  color: var(--green);
 }
-.hero-copy { position: relative; z-index: 1; padding: 30px 42px; }
+.hero-copy { position: relative; z-index: 1; padding: 16px 135px 16px 26px; }
 h1, h2, p { margin-top: 0; }
 h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.04em; margin-bottom: 10px; }
-.hero-description { color: #dce9d9; line-height: 1.6; font-size: 15px; margin-bottom: 0; }
+.hero h1 { font-size: 22px; margin-bottom: 4px; letter-spacing: .02em; }
+.hero-description { color: var(--muted); line-height: 1.5; font-size: 14px; margin-bottom: 0; }
 .primary { border: 0; border-radius: 12px; color: white; background: var(--green); padding: 12px 18px; min-height: 46px; font-weight: 750; }
 .primary:hover:not(:disabled) { background: #183f2a; }
 .primary:disabled { opacity: .52; }
 
-.hero-art { position: absolute; inset: 0 4% 0 auto; width: 43%; pointer-events: none; }
-.orbit { position: absolute; left: 50%; top: 49%; width: 85%; border: 1px solid #b5dbab50; border-radius: 50%; transform: translate(-50%, -50%) rotate(-16deg); }
-.orbit-outer { height: 88%; }
-.orbit-inner { width: 69%; height: 73%; border-style: dashed; }
-.art-star { position: absolute; color: #f2d88c; line-height: 1; }
-.art-star-one { left: 14%; top: 24%; font-size: 30px; }
-.art-star-two { right: 13%; top: 17%; font-size: 34px; }
-.art-star-three { right: 19%; bottom: 15%; font-size: 19px; }
-.art-book { position: absolute; left: 50%; top: 50%; display: flex; width: 202px; height: 111px; transform: translate(-50%, -49%) rotate(-10deg); }
+.hero-art { position: absolute; inset: 0 22px 0 auto; width: 100px; pointer-events: none; }
+.art-book { position: absolute; left: 50%; top: 45%; display: flex; width: 78px; height: 42px; transform: translate(-50%, -50%) rotate(-10deg); }
 .art-page {
   width: 50%;
   background: repeating-linear-gradient(transparent 0 11px, #4467493f 11px 12px) center 45% / 63% 51% no-repeat, #f2e8c2;
   border: 2px solid #fff4d9;
-  box-shadow: 0 6px 0 #d8c28e, 0 11px 0 #748a5f, 0 18px 18px #132f2766;
+  box-shadow: 0 2px 0 #d8c28e, 0 4px 0 #748a5f, 0 6px 8px #132f2720;
 }
 .art-page-left { transform: skewY(11deg); border-radius: 11px 18px 2px 11px; }
 .art-page-right { transform: skewY(-11deg); border-radius: 18px 11px 11px 2px; background-color: #ffefc9; }
@@ -142,7 +136,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
 
 .missions { margin-top: 25px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
-#missions-title { font-size: 24px; margin: 0; }
+#missions-title { font: 700 clamp(26px, 3vw, 36px)/1.3 "Songti SC", "SimSun", serif; letter-spacing: .035em; margin: 0; }
 .section-link {
   display: inline-flex;
   align-items: center;
@@ -202,8 +196,9 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
 select { padding: 9px; margin-left: 8px; border: 1px solid #bdc8b5; border-radius: 10px; color: var(--ink); background-color: var(--surface); }
 dialog { width: min(555px, calc(100% - 28px)); max-height: 88vh; padding: 23px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: var(--surface); box-shadow: 0 18px 70px #152b2450; }
 dialog::backdrop { background: #14291f99; }
-html:has(#station[open]) { overscroll-behavior-x: none; }
-#station { overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
+html:has(#station[open]) { overflow: hidden; overscroll-behavior: none; }
+body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice-scroll-offset, 0); }
+#station { overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
 .dialog-header { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
 .dialog-header h2 { margin: 4px 0 14px; }
 .close { background: #eef0e6; border: 0; border-radius: 10px; min-width: 42px; min-height: 42px; font-size: 23px; color: var(--ink); }
@@ -230,19 +225,15 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
   .head-tools .course-select { font-size: 12px; padding-inline-start: 6px; }
   .install-app { min-width: 30px; min-height: 32px; padding: 4px; }
   .install-label { display: none; }
-  .hero { margin-top: 15px; min-height: 162px; border-radius: 19px; }
-  .hero-copy { padding: 21px 14px; }
-  .hero h1 { font-size: 28px; }
-  .hero-description { font-size: 13px; max-width: 15em; }
-  .hero-art { right: 0; top: 26%; width: 36%; opacity: .68; }
-  .art-book { width: 76px; height: 41px; }
-  .art-star-one { display: none; }
-  .art-star-two { font-size: 18px; }
-  .art-star-three { font-size: 12px; }
+  .hero { margin-top: 12px; min-height: 80px; border-radius: 12px; }
+  .hero-copy { padding: 12px 72px 12px 14px; }
+  .hero h1 { font-size: 18px; }
+  .hero-description { font-size: 13px; }
+  .hero-art { right: 8px; width: 58px; }
+  .art-book { width: 48px; height: 26px; }
   .unit-picker { width: calc(100% - 20px); padding: 7px; }
   .unit-options { gap: 5px; }
   .unit-option span { font-size: 12px; min-height: 43px; }
-  #missions-title { font-size: 20px; }
   .missions { margin-top: 19px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .card { min-height: 156px; padding: 12px 8px; }
@@ -440,14 +431,48 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 .dictation-controls #speak { border-color: var(--green); background: var(--green); color: white; }
 .dictation .feedback:not(:empty) { margin-top: 8px; }
 .dictation .answer-list { width: min(100%, 360px); margin-inline: auto; text-align: start; }
-.textbook { margin-top: 15px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.textbook summary { color: var(--green); font-weight: 750; cursor: pointer; }
-#textbook > summary { list-style: none; }
-#textbook > summary::-webkit-details-marker { display: none; }
-.textbook details { margin: 12px 0 0 8px; }
-.lesson-label { margin: 12px 0 5px; color: var(--muted); font-size: 14px; }
-.textbook-entries { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.textbook-entries li { background: #f3f5ed; border-radius: 6px; }
+.textbook {
+  margin-top: 24px;
+  padding: 18px clamp(14px, 3vw, 32px);
+  background: var(--surface);
+  border-block: 1px solid #c8d1c3;
+}
+.textbook summary { color: var(--green); cursor: pointer; list-style: none; }
+.textbook summary::-webkit-details-marker { display: none; }
+#textbook > summary, .textbook details summary strong {
+  font: 700 20px/1.45 "Songti SC", "SimSun", serif;
+}
+.textbook-hint { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+.textbook details { border-top: 1px solid var(--line); }
+.textbook details summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.textbook details summary strong { font-size: 19px; }
+.textbook details summary span { color: var(--muted); font-size: 13px; }
+.textbook details summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 4px auto;
+  border: solid var(--green);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.textbook details[open] summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+.lesson-label {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  margin: 4px 0 9px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.lesson-count { color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.textbook-entries { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; }
+.textbook-entries li { background: #f6f5ee; border-radius: 5px; }
 .textbook-entries button {
   display: block;
   min-width: 44px;
@@ -457,11 +482,11 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
   border-radius: inherit;
   color: inherit;
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: inherit;
 }
 .textbook-entries button:hover { background: #24523b12; }
-.textbook-entries strong { font-size: 16px; }
+.textbook-entries strong { font-size: 20px; }
 .textbook-entries li.polyphonic {
   color: #124ba8;
   background: #e8f0ff;
@@ -501,7 +526,6 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 .workshop .feedback:empty { display: none; }
 .workshop-answer { margin-top: 8px; color: var(--green); }
 .workshop-answer.wrong-answer { color: #a62828; }
-.workshop-model.covered { visibility: hidden; }
 .workshop-square {
   display: grid;
   width: min(145px, 75%);
@@ -519,7 +543,9 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 }
 .workshop-pinyin { margin: 5px 0 0; font-size: 23px; }
 .workshop-model-actions { margin-bottom: 12px; }
-.workshop-writing-controls { margin-bottom: 10px; }
+.workshop-start { display: grid; justify-items: center; margin-bottom: 12px; }
+.workshop-start .primary { width: min(100%, 230px); }
+#station-body .workshop-start p, #station-body .handwriting-next-hint { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 .workshop-handwriting { display: grid; gap: 12px; margin-bottom: 12px; }
 .handwriting-hanzi { width: min(172px, 78%); margin-bottom: 8px; }
 .handwriting-hanzi, .handwriting-cell { touch-action: none; user-select: none; }
@@ -528,8 +554,9 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 .handwriting-instructions, .handwriting-result { color: var(--muted); font-size: 13px; }
 .handwriting-pinyin { display: flex; width: min(100%, calc(var(--letters) * 68px)); margin: 0 auto 8px; }
 .handwriting-cell { flex: 1 1 0; min-width: 0; height: 92px; cursor: crosshair; }
+.handwriting-cell svg { display: block; width: 100%; height: 100%; pointer-events: none; }
 .handwriting-guide { stroke: #c7928e; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
-.handwriting-position { fill: #9a716c; pointer-events: none; }
+.handwriting-divider { stroke: #c8a29d; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .handwriting-ink { fill: none; stroke: var(--green); stroke-width: 5; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .handwriting-review { pointer-events: none; }
 .workshop-round .workshop-mark { margin-bottom: 12px; }

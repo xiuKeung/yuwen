@@ -20,6 +20,7 @@ const cardList = document.querySelector("#cards");
 let activeStation;
 let activePractice;
 let practiceHistory;
+let practiceScrollY = 0;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -144,6 +145,11 @@ function renderTextbookRows(container, lessons, key, unitId, read, removeWord) {
     const label = document.createElement("p");
     label.className = "lesson-label";
     label.textContent = lessonLabel(lesson);
+    const count = document.createElement("span");
+    count.className = "lesson-count";
+    const countUnit = key === "words" ? "个词语" : "个字";
+    count.textContent = `${vocabulary.length} ${countUnit}`;
+    label.append(count);
     const entries = document.createElement("ul");
     entries.className = "textbook-entries";
     for (const entry of vocabulary) {
@@ -176,7 +182,10 @@ function renderTextbookRows(container, lessons, key, unitId, read, removeWord) {
           if (!removeWord(lesson, entry)) return;
           const neighbor = item.nextElementSibling || item.previousElementSibling;
           item.remove();
-          if (neighbor) neighbor.querySelector("button").focus();
+          if (neighbor) {
+            count.textContent = `${entries.childElementCount} ${countUnit}`;
+            neighbor.querySelector("button").focus();
+          }
           else {
             container.closest("details").querySelector("summary").focus({ preventScroll: true });
             label.remove();
@@ -272,7 +281,7 @@ function renderTextbook() {
   if (!lessons) return;
 
   const instruction = document.createElement("p");
-  instruction.className = "lesson-label";
+  instruction.className = "textbook-hint";
   instruction.textContent = "点击字词听读。";
   const feedback = document.createElement("span");
   feedback.className = "feedback";
@@ -293,10 +302,14 @@ function renderTextbook() {
     return true;
   }
 
-  for (const [key, title] of [["recognition", "识字表 · 认字、读音"], ["writing", "写字表 · 写字、写拼音"], ["words", "词语表 · 写词语、写拼音"]]) {
+  for (const [key, title, description] of [["recognition", "识字表", "认字、读音"], ["writing", "写字表", "写字、写拼音"], ["words", "词语表", "写词语、写拼音"]]) {
     const list = document.createElement("details");
     const heading = document.createElement("summary");
-    heading.textContent = title;
+    const name = document.createElement("strong");
+    name.textContent = title;
+    const hint = document.createElement("span");
+    hint.textContent = description;
+    heading.append(name, hint);
     list.append(heading);
     const rows = document.createElement("div");
     const showRows = () => renderTextbookRows(rows, lessons, key, unitId, read, removeWord);
@@ -819,6 +832,8 @@ function openStation(station) {
   if (station.id === "copy") renderWorkshopSetup(currentUnit());
   if (station.id === "dictation") renderDictationSetup(currentUnit());
   if (station.id === "review") renderPronunciationOverview(exercises);
+  practiceScrollY = window.scrollY;
+  document.documentElement.style.setProperty("--practice-scroll-offset", `${-practiceScrollY}px`);
   dialog.showModal();
   // Keep an in-page Back destination while the practice dialog is open.
   const precedingState = history.state;
@@ -899,11 +914,13 @@ window.addEventListener("popstate", () => {
 });
 
 dialog.addEventListener("close", () => {
+  document.documentElement.style.removeProperty("--practice-scroll-offset");
+  window.scrollTo({ top: practiceScrollY, behavior: "instant" });
   if (practiceHistory && history.state?.zizidaoPractice) history.back();
   practiceHistory = undefined;
   pinyinPlayback.stop();
   if (document.querySelector("#map-view").hidden) return;
-  cardList.children[stations.indexOf(activeStation)].focus();
+  cardList.children[stations.indexOf(activeStation)].focus({ preventScroll: true });
 });
 
 for (const [index, number] of [..."一二三四五六"].entries()) {

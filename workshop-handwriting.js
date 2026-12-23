@@ -12,15 +12,16 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
     </fieldset>
     <fieldset>
       <legend>拼音 · 四线三格</legend>
-      <p class="handwriting-instructions">每个圆点上方写一个小写字母，声调标在相应字母上。</p>
+      <p class="handwriting-instructions">每个字母位置写一个小写字母，声调标在相应字母上。</p>
       <div class="handwriting-pinyin" role="group" aria-label="拼音手写四线三格"></div>
       <button class="secondary handwriting-undo" type="button" disabled>撤销一笔</button>
       <button class="secondary handwriting-reset-pinyin" type="button" disabled>清空拼音</button>
     </fieldset>
     <div class="workshop-actions">
-      <button class="secondary handwriting-cancel" type="button">返回纸笔</button>
-      <button class="primary handwriting-check" type="button" disabled>核对手写</button>
-    </div>`;
+      <button class="secondary handwriting-cancel" type="button">返回范字</button>
+      <button class="primary handwriting-check" type="button" disabled>写完了</button>
+    </div>
+    <p class="handwriting-next-hint" role="status"></p>`;
 
   const hanzi = panel.querySelector(".handwriting-hanzi");
   const hanziStatus = panel.querySelector(".handwriting-hanzi-status");
@@ -28,6 +29,7 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
   const undo = panel.querySelector(".handwriting-undo");
   const reset = panel.querySelector(".handwriting-reset-pinyin");
   const check = panel.querySelector(".handwriting-check");
+  const hint = panel.querySelector(".handwriting-next-hint");
   const count = [...word.pinyin.normalize("NFC")].length;
   pinyin.style.setProperty("--letters", count);
   const ink = [];
@@ -39,7 +41,12 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
 
   function updateControls() {
     undo.disabled = reset.disabled = ink.length === 0;
-    check.disabled = !hanziEntered && !ink.length;
+    const needsHanzi = Boolean(writer) && !hanziEntered;
+    const needsPinyin = !ink.length;
+    check.disabled = needsHanzi || needsPinyin;
+    hint.textContent = needsHanzi && needsPinyin ? "写好汉字和拼音后，点「写完了」。" :
+      needsHanzi ? "还需要在田字格里写汉字。" :
+        needsPinyin ? "还需要在四线三格里写拼音。" : "点「写完了」查看结果。";
   }
 
   function startHanzi() {
@@ -84,76 +91,87 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
   } else {
     resetHanzi.disabled = true;
     hanziStatus.textContent = "这题暂时无法核对汉字笔顺，可以继续写拼音。";
+    updateControls();
   }
 
   const svgNS = "http://www.w3.org/2000/svg";
   const width = 64;
   const height = 100;
   for (let index = 0; index < count; index++) {
+    const cell = document.createElement("div");
+    cell.className = "handwriting-cell";
+    cell.setAttribute("aria-label", `第 ${index + 1} 个拼音字母`);
     const surface = document.createElementNS(svgNS, "svg");
-    surface.classList.add("handwriting-cell");
     surface.setAttribute("viewBox", `0 0 ${width} ${height}`);
     surface.setAttribute("preserveAspectRatio", "none");
-    surface.setAttribute("aria-label", `第 ${index + 1} 个拼音字母`);
+    surface.setAttribute("aria-hidden", "true");
     for (const y of pinyinGuideLines) {
       const guide = document.createElementNS(svgNS, "path");
       guide.classList.add("handwriting-guide");
       guide.setAttribute("d", `M 0 ${y} H ${width}`);
       surface.append(guide);
     }
-    const position = document.createElementNS(svgNS, "circle");
-    position.classList.add("handwriting-position");
-    position.setAttribute("cx", width / 2);
-    position.setAttribute("cy", 96);
-    position.setAttribute("r", 1.6);
-    surface.append(position);
+    if (index > 0) {
+      const divider = document.createElementNS(svgNS, "path");
+      divider.classList.add("handwriting-divider");
+      divider.setAttribute("d", `M 1 ${pinyinGuideLines[0]} V ${pinyinGuideLines.at(-1)}`);
+      surface.append(divider);
+    }
     let pointer;
     let points;
     let line;
 
     function recordPoint(event) {
-      const box = surface.getBoundingClientRect();
+      const box = cell.getBoundingClientRect();
       const x = Math.max(0, Math.min(width, (event.clientX - box.left) / box.width * width));
       const y = Math.max(0, Math.min(height, (event.clientY - box.top) / box.height * height));
       const last = points.at(-1);
       if (last && Math.hypot(x - last[0], y - last[1]) < 1.5) return;
       points.push([x, y]);
-      const visible = points.length > 1 ? points : [...points, [x + 0.01, y]];
-      line.setAttribute("points", visible.map(point => point.join(",")).join(" "));
+      if (points.length === 1) {
+        line = document.createElementNS(svgNS, "circle");
+        line.classList.add("handwriting-ink");
+        line.setAttribute("cx", x);
+        line.setAttribute("cy", y);
+        line.setAttribute("r", 1);
+        surface.append(line);
+        return;
+      }
+      if (points.length === 2) {
+        const path = document.createElementNS(svgNS, "polyline");
+        path.classList.add("handwriting-ink");
+        line.replaceWith(path);
+        line = path;
+      }
+      line.setAttribute("points", points.map(point => point.join(",")).join(" "));
     }
 
-    surface.addEventListener("pointerdown", event => {
+    function finishStroke(event) {
+      if (event.pointerId !== pointer) return;
+      if (event.type === "pointerup") recordPoint(event);
+      ink.push(line);
+      pointer = undefined;
+      updateControls();
+    }
+
+    cell.addEventListener("pointerdown", event => {
       if (stopped || pointer !== undefined || !event.isPrimary || event.button !== 0) return;
       event.preventDefault();
       pointer = event.pointerId;
       points = [];
-      line = document.createElementNS(svgNS, "polyline");
-      line.classList.add("handwriting-ink");
-      surface.append(line);
-      surface.setPointerCapture(pointer);
       recordPoint(event);
+      if (!cell.hasPointerCapture(pointer)) cell.setPointerCapture(pointer);
     });
-    surface.addEventListener("pointermove", event => {
-      if (event.pointerId === pointer) recordPoint(event);
-    });
-    surface.addEventListener("pointerup", event => {
+    cell.addEventListener("pointermove", event => {
       if (event.pointerId !== pointer) return;
-      recordPoint(event);
-      ink.push(line);
-      pointer = undefined;
-      updateControls();
+      const samples = event.getCoalescedEvents?.();
+      for (const sample of samples?.length ? samples : [event]) recordPoint(sample);
     });
-    surface.addEventListener("lostpointercapture", event => {
-      if (event.pointerId !== pointer) return;
-      line.remove();
-      pointer = undefined;
-    });
-    surface.addEventListener("pointercancel", event => {
-      if (event.pointerId !== pointer) return;
-      line.remove();
-      pointer = undefined;
-    });
-    pinyin.append(surface);
+    cell.addEventListener("pointerup", finishStroke);
+    cell.addEventListener("lostpointercapture", finishStroke);
+    cell.addEventListener("pointercancel", finishStroke);
+    cell.append(surface);
+    pinyin.append(cell);
   }
 
   undo.addEventListener("click", () => {

@@ -1,7 +1,7 @@
 "use strict";
 
 const cachePrefix = `zizidao:${self.registration.scope}:`;
-const cacheName = `${cachePrefix}v43`;
+const cacheName = `${cachePrefix}v56`;
 const assetUrls = [
   "./index.html",
   "./styles.css",
