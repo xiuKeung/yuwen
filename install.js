@@ -61,9 +61,52 @@ displayMode.addEventListener("change", syncInstallButton);
 syncInstallButton();
 
 if ("serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(error => {
-      console.warn("字字岛离线缓存注册失败", error);
-    });
+  const download = document.querySelector("#download-offline");
+  const status = document.querySelector("#offline-status");
+  download.hidden = false;
+  let registration;
+  async function inspect() {
+    registration ||= navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready)
+      .catch(error => { registration = undefined; throw error; });
+    const { scope } = await registration;
+    const cache = await caches.open(offlineCacheName(scope));
+    const files = offlineFiles.map(file => new URL(file, scope).href);
+    const stored = new Set((await cache.keys()).map(request => request.url));
+    return { scope, cache, files, missing: files.filter(url => !stored.has(url)) };
+  }
+  function complete() {
+    download.disabled = true;
+    download.textContent = "已可离线使用";
+    status.textContent = "";
+  }
+  inspect().then(({ missing }) => {
+    if (!missing.length) complete();
+  }).catch(() => {
+    status.textContent = "离线存储暂不可用，可继续在线练习。";
   });
+
+  download.onclick = async () => {
+    download.disabled = true;
+    download.textContent = "正在下载…";
+    try {
+      const { scope, cache, files, missing } = await inspect();
+      let count = files.length - missing.length;
+      for (const url of missing) {
+        const label = url.endsWith(practiceAssets.audio) ? " · 朗读音频" : "";
+        status.textContent = `已保存 ${count} / ${files.length}${label}`;
+        const response = await fetch(url, { cache: "no-cache", headers: { "X-Zizidao-Offline-Download": "1" } });
+        if (!response.ok) throw new Error("download-failed");
+        await cache.put(url, response);
+        count++;
+      }
+      complete();
+      const older = (await caches.keys()).filter(name =>
+        name.startsWith(`zizidao:${scope}:`) && name !== offlineCacheName(scope));
+      await Promise.all(older.map(name => caches.delete(name)));
+    } catch {
+      download.disabled = false;
+      download.textContent = "重试离线下载";
+      status.textContent = "下载未完成，重试会接着下载。";
+    }
+  };
 }

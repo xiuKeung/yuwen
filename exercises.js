@@ -73,6 +73,7 @@ for (const [index, lessons] of textbookUnits.entries()) {
   practiceUnits[index + 1] = {
     name: `第${unitNames[index]}单元`,
     lessons,
+    dictionary: lessons.flatMap(dictionaryCharacters),
     copy: lessons.flatMap(lesson => lesson.writing),
     dictation: lessons.flatMap(lesson => lesson.words),
     review: makePronunciationQuestions(lessons)

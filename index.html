@@ -11,12 +11,10 @@
   <link rel="apple-touch-icon" href="icons/zizidao-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="resources.js"></script>
   <script defer src="textbook.js"></script>
+  <script defer src="dictionary.js"></script>
   <script defer src="exercises.js"></script>
-  <script defer src="vendor/pinyin-pro-3.29.5.js"></script>
-  <script defer src="vendor/pinyin-audio-bank.js"></script>
-  <script defer src="vendor/hanzi-writer.min.js"></script>
-  <script defer src="vendor/workshop-strokes.js"></script>
   <script defer src="pronunciation.js"></script>
   <script defer src="workshop-handwriting.js"></script>
   <script defer src="calendar.js"></script>
@@ -49,6 +47,11 @@
         <div class="hero-art" aria-hidden="true">
           <div class="art-book"><span class="art-page art-page-left"></span><span class="art-page art-page-right"></span></div>
         </div>
+      </div>
+
+      <div class="offline-tools">
+        <button id="download-offline" class="section-link" type="button" hidden>下载离线资源</button>
+        <span id="offline-status" role="status"></span>
       </div>
 
       <fieldset id="practice-unit" class="unit-picker" aria-label="练习单元">

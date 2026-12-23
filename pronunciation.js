@@ -56,10 +56,10 @@ const pinyinPlayback = (() => {
   async function play(pinyin, onEnd) {
     stop();
     const request = generation;
+    await Promise.all([prepare(), loadPracticeAsset("audio")]);
+    if (request !== generation) return;
     const audio = codes(pinyin).map(code => pinyinAudioBank.index[code]);
     if (audio.some(clip => !clip)) throw new Error("missing-pinyin");
-    await prepare();
-    if (request !== generation) return;
     const decoded = await Promise.all(audio.map(([block]) => decodeBlock(block)));
     if (request !== generation) return;
 

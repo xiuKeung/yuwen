@@ -3,7 +3,8 @@
 const stations = [
   { id: "copy", name: "生字工坊", type: "生字", icon: "写", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
   { id: "dictation", name: "听写山洞", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
-  { id: "review", name: "多音字桥", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" }
+  { id: "review", name: "多音字桥", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
+  { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首、数笔画、查汉字" }
 ];
 
 const storageKey = "zizidao.unit-practice.v1";
@@ -218,18 +219,23 @@ function vocabularyForm(unitId, lessons, onSave) {
   const feedback = form.querySelector(".feedback");
   const readWordInput = () => wordInput.value.trim().normalize("NFC");
   const isChineseWord = text => /^\p{Script=Han}+$/u.test(text);
-  function suggestPinyin(text) {
+  async function suggestPinyin(text) {
     if (!isChineseWord(text)) return "";
     const known = textbookUnits.flat().flatMap(lesson => lesson.words).find(entry => entry.text === text);
     if (known) return known.pinyin;
     // Keep the reading taught in the second unit for these examples.
     if (text === "一场雨") return "yī cháng yǔ";
     if (text === "一场雪") return "yī cháng xuě";
+    try { await loadPracticeAsset("pinyin"); } catch { return ""; }
     const suggestion = window.pinyinPro?.pinyin(text, { toneType: "symbol", toneSandhi: false });
     return suggestion && !/\p{Script=Han}/u.test(suggestion) ? suggestion : "";
   }
-  function autofillPinyin() {
-    pinyinInput.value = suggestPinyin(readWordInput());
+  async function autofillPinyin() {
+    const text = readWordInput();
+    pinyinInput.value = "";
+    const suggestion = await suggestPinyin(text);
+    if (readWordInput() !== text || pinyinInput.value) return;
+    pinyinInput.value = suggestion;
     feedback.textContent = "";
   }
   wordInput.addEventListener("input", event => {
@@ -237,7 +243,7 @@ function vocabularyForm(unitId, lessons, onSave) {
   });
   wordInput.addEventListener("compositionend", autofillPinyin);
   for (const lesson of lessons) lessonSelect.add(new Option(lessonLabel(lesson), lesson.id));
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", async event => {
     event.preventDefault();
     const lesson = lessons.find(item => item.id === lessonSelect.value);
     const text = readWordInput();
@@ -249,7 +255,8 @@ function vocabularyForm(unitId, lessons, onSave) {
       feedback.textContent = `${lessonLabel(lesson)}已有「${text}」。`;
       return;
     }
-    const pinyin = pinyinInput.value.trim().normalize("NFC").replace(/\s+/g, " ") || suggestPinyin(text);
+    const pinyin = pinyinInput.value.trim().normalize("NFC").replace(/\s+/g, " ") || await suggestPinyin(text);
+    if (readWordInput() !== text || lesson.id !== lessonSelect.value || !form.isConnected) return;
     if (!pinyin || /\p{Script=Han}/u.test(pinyin)) {
       feedback.textContent = "请在拼音栏填写或核对这个词的拼音。";
       pinyinInput.focus();
@@ -495,9 +502,12 @@ function createWordReader(feedback, isOpen = () => dialog.open) {
   return function read(pinyin, onEnd) {
     const current = ++revision;
     const isCurrent = () => current === revision && feedback.isConnected && isOpen();
-    feedback.textContent = "";
+    feedback.textContent = typeof pinyinAudioBank === "undefined" ? "正在加载读音…" : "";
     pinyinPlayback.play(pinyin, () => {
-      if (isCurrent()) onEnd?.();
+      if (isCurrent()) {
+        feedback.textContent = "";
+        onEnd?.();
+      }
     }).catch(error => {
       if (isCurrent()) feedback.textContent = error.message === "missing-pinyin"
         ? "这项缺少可用的书面读音，请核对拼音。"
@@ -825,10 +835,11 @@ function openStation(station) {
   activePractice = undefined;
   dialog.classList.toggle("dictation", station.id === "dictation");
   dialog.classList.toggle("pronunciation", station.id === "review");
-  dialog.classList.toggle("workshop", station.id === "copy");
+  dialog.classList.toggle("workshop", station.id === "copy" || station.id === "dictionary");
   document.querySelector("#station-title").textContent = station.name;
   document.querySelector("#station-type").textContent = `${currentUnit().name} · ${station.type}`;
   const exercises = currentUnit()[station.id];
+  if (station.id === "dictionary") renderDictionarySetup(currentUnit());
   if (station.id === "copy") renderWorkshopSetup(currentUnit());
   if (station.id === "dictation") renderDictationSetup(currentUnit());
   if (station.id === "review") renderPronunciationOverview(exercises);
@@ -840,7 +851,7 @@ function openStation(station) {
   const url = location.href;
   history.pushState({ ...precedingState, zizidaoPractice: true }, "", url);
   practiceHistory = { precedingState, url };
-  body.querySelector(".dictation-modes input:checked, #start-pronunciation, #workshop-lesson summary")?.focus();
+  body.querySelector(".dictation-modes input:checked, #start-pronunciation, #workshop-lesson summary, .workshop-setup select")?.focus();
 }
 
 const savedUnit = readPracticeSelection("unit");

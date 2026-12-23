@@ -3,7 +3,7 @@
 const practiceCalendar = (() => {
   const keyPrefix = "zizidao.practice-history.v1:";
   const unsaved = [];
-  const activityLabels = { dictation: "正式听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
+  const activityLabels = { dictionary: "查字典闯关", dictation: "正式听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
   const dateLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short" });
   const monthLabel = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" });
   const daysContainer = document.querySelector("#calendar-days");
@@ -89,7 +89,7 @@ const practiceCalendar = (() => {
       } else {
         if (Array.isArray(mistake.kinds)) {
           answer.textContent = `${mistake.kinds.join("、")}写错 · 正确拼音：${mistake.pinyin}`;
-        } else if (entry.activity === "recognition") {
+        } else if (["recognition", "dictionary"].includes(entry.activity)) {
           answer.textContent = `选了 ${mistake.choices.join("、")}，正确答案是 ${mistake.answer}`;
         } else {
           answer.textContent = `「${mistake.character}」选了 ${mistake.choices.join("、")}，正确读音是 ${mistake.pinyin}`;

@@ -34,13 +34,31 @@ function renderWorkshopSetup(unit) {
   );
   closePickersOnOutsidePress(form);
 
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", async event => {
     event.preventDefault();
     const lesson = unit.lessons.find(entry => entry.id === lessonSelect.value);
     const mode = event.submitter?.value || "listen";
     document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     if (mode === "write") {
       pinyinPlayback.prepare().catch(() => {});
+      const buttons = form.querySelectorAll("button, select, input");
+      for (const button of buttons) button.disabled = true;
+      let status = form.querySelector(".resource-status");
+      if (!status) {
+        status = document.createElement("p");
+        status.className = "resource-status";
+        status.setAttribute("role", "status");
+        form.append(status);
+      }
+      status.textContent = "正在加载笔顺…";
+      try {
+        await Promise.all([loadPracticeAsset("writer"), loadPracticeAsset("strokes")]);
+      } catch {
+        for (const button of buttons) button.disabled = false;
+        status.textContent = "笔顺加载失败，请再点一次写字练习。";
+        return;
+      }
+      if (!dialog.open || !form.isConnected) return;
       startPracticeRecord("writing", [lesson], lesson.writing.length, "写字表");
       renderWorkshopWriting(lesson.writing);
       return;

@@ -151,7 +151,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
   white-space: nowrap;
 }
 .section-link:hover { background: #edf4eb; border-color: #8aaa99; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .card {
   display: flex;
   flex-direction: column;
@@ -215,6 +215,9 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .exercise button[aria-pressed="true"] { border-color: var(--green); background: #e1eddc; }
 .feedback { display: block; color: var(--green); font-size: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+@media (min-width: 561px) and (max-width: 800px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 560px) {
   .shell { width: calc(100% - 26px); }
   .head { min-height: 62px; gap: 5px; }
@@ -642,3 +645,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 @media (max-width: 680px) {
   .calendar-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.offline-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.offline-tools:has(button:not([hidden])) { margin-top: 8px; }
+#offline-status { color: var(--muted); font-size: 13px; }
