@@ -3,7 +3,7 @@
 const practiceCalendar = (() => {
   const keyPrefix = "zizidao.practice-history.v1:";
   const unsaved = [];
-  const activityLabels = { dictation: "正式听写", review: "复习", pronunciation: "多音字" };
+  const activityLabels = { dictation: "正式听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
   const dateLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short" });
   const monthLabel = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" });
   const daysContainer = document.querySelector("#calendar-days");
@@ -63,7 +63,7 @@ const practiceCalendar = (() => {
     const accuracy = Math.round(correct / entry.count * 100);
     const score = document.createElement("span");
     score.className = "calendar-score";
-    const label = entry.activity === "dictation" ? "首轮自评正确率" : "首轮正确率";
+    const label = ["dictation", "writing"].includes(entry.activity) ? "首轮自评正确率" : "首轮正确率";
     score.textContent = `${label} ${accuracy}%（${correct}/${entry.count} 题）`;
     item.append(score);
     if (!entry.mistakes.length) return;
@@ -87,9 +87,13 @@ const practiceCalendar = (() => {
           row.append(detail);
         }
       } else {
-        answer.textContent = entry.activity === "dictation"
-          ? `${mistake.kinds.join("、")}写错 · 正确拼音：${mistake.pinyin}`
-          : `「${mistake.character}」选了 ${mistake.choices.join("、")}，正确读音是 ${mistake.pinyin}`;
+        if (Array.isArray(mistake.kinds)) {
+          answer.textContent = `${mistake.kinds.join("、")}写错 · 正确拼音：${mistake.pinyin}`;
+        } else if (entry.activity === "recognition") {
+          answer.textContent = `选了 ${mistake.choices.join("、")}，正确答案是 ${mistake.answer}`;
+        } else {
+          answer.textContent = `「${mistake.character}」选了 ${mistake.choices.join("、")}，正确读音是 ${mistake.pinyin}`;
+        }
         row.append(answer);
       }
       mistakes.append(row);

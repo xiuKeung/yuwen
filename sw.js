@@ -1,16 +1,21 @@
 "use strict";
 
 const cachePrefix = `zizidao:${self.registration.scope}:`;
-const cacheName = `${cachePrefix}v29`;
+const cacheName = `${cachePrefix}v38`;
 const assetUrls = [
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./workshop.js",
+  "./workshop-handwriting.js",
+  "./pinyin-handwriting.js",
   "./calendar.js",
   "./textbook.js",
   "./exercises.js",
   "./vendor/pinyin-pro-3.29.5.js",
   "./vendor/pinyin-audio-bank.js",
+  "./vendor/hanzi-writer.min.js",
+  "./vendor/workshop-strokes.js",
   "./pronunciation.js",
   "./install.js",
   "./manifest.webmanifest",

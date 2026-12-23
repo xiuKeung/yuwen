@@ -1,7 +1,7 @@
 "use strict";
 
 const stations = [
-  { id: "copy", name: "生字工坊", type: "抄写", icon: "写", tint: "#f8edc9", summary: "练写生字词" },
+  { id: "copy", name: "生字工坊", type: "生字", icon: "写", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
   { id: "dictation", name: "听写山洞", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
   { id: "review", name: "多音字桥", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" }
 ];
@@ -129,11 +129,14 @@ function extraLessonWords(unitId, lesson) {
 }
 
 function lessonWords(unitId, lesson) {
-  const supplements = [...lesson.homeworkWords, ...extraLessonWords(unitId, lesson)];
-  return [...lesson.words, ...supplements.map(entry => ({ ...entry, supplemental: true }))];
+  return [
+    ...lesson.words,
+    ...lesson.homeworkWords.map(entry => ({ ...entry, supplemental: true })),
+    ...extraLessonWords(unitId, lesson).map(entry => ({ ...entry, supplemental: true, manual: true }))
+  ];
 }
 
-function renderTextbookRows(container, lessons, key, unitId, read) {
+function renderTextbookRows(container, lessons, key, unitId, read, removeWord) {
   container.replaceChildren();
   for (const lesson of lessons) {
     const vocabulary = key === "words" ? lessonWords(unitId, lesson) : lesson[key];
@@ -161,6 +164,27 @@ function renderTextbookRows(container, lessons, key, unitId, read) {
       }
       button.addEventListener("click", () => read(entry.pinyin));
       item.append(button);
+      if (entry.manual) {
+        const remove = document.createElement("button");
+        item.classList.add("manual-word");
+        remove.type = "button";
+        remove.className = "remove-word";
+        remove.textContent = "删除";
+        remove.setAttribute("aria-label", `删除${lessonLabel(lesson)}手动补充的「${entry.text}」`);
+        remove.addEventListener("click", () => {
+          if (!window.confirm(`确定删除${lessonLabel(lesson)}手动补充的「${entry.text}」吗？删除后将从该课的词语听写中移除。`)) return;
+          if (!removeWord(lesson, entry)) return;
+          const neighbor = item.nextElementSibling || item.previousElementSibling;
+          item.remove();
+          if (neighbor) neighbor.querySelector("button").focus();
+          else {
+            container.closest("details").querySelector("summary").focus({ preventScroll: true });
+            label.remove();
+            entries.remove();
+          }
+        });
+        item.append(remove);
+      }
       entries.append(item);
     }
     container.append(label, entries);
@@ -255,6 +279,19 @@ function renderTextbook() {
   feedback.setAttribute("role", "status");
   content.append(instruction, feedback);
   const read = createWordReader(feedback, () => panel.open && !panel.closest("#map-view").hidden);
+  function removeWord(lesson, entry) {
+    try {
+      const remaining = extraLessonWords(unitId, lesson).filter(word => word.text !== entry.text);
+      const key = extraWordsKey(unitId, lesson);
+      if (remaining.length) localStorage.setItem(key, JSON.stringify(remaining));
+      else localStorage.removeItem(key);
+    } catch {
+      feedback.textContent = "浏览器暂时无法删除，请检查存储设置后重试。";
+      return false;
+    }
+    feedback.textContent = `已删除${lessonLabel(lesson)}手动补充的「${entry.text}」。`;
+    return true;
+  }
 
   for (const [key, title] of [["recognition", "识字表 · 认字、读音"], ["writing", "写字表 · 写字、写拼音"], ["words", "词语表 · 写词语、写拼音"]]) {
     const list = document.createElement("details");
@@ -262,7 +299,7 @@ function renderTextbook() {
     heading.textContent = title;
     list.append(heading);
     const rows = document.createElement("div");
-    const showRows = () => renderTextbookRows(rows, lessons, key, unitId, read);
+    const showRows = () => renderTextbookRows(rows, lessons, key, unitId, read, removeWord);
     if (key === "words") list.append(vocabularyForm(unitId, lessons, showRows));
     showRows();
     list.append(rows);
@@ -342,6 +379,14 @@ function dictationPicker(panel, onChange) {
   return { get value() { return value; }, setChoices };
 }
 
+function closePickersOnOutsidePress(form) {
+  form.addEventListener("pointerdown", event => {
+    for (const picker of form.querySelectorAll(".dictation-picker[open]")) {
+      if (!picker.contains(event.target)) picker.open = false;
+    }
+  });
+}
+
 function renderDictationSetup(unit) {
   setFinishAvailable(false);
   body.innerHTML = `
@@ -391,11 +436,7 @@ function renderDictationSetup(unit) {
     readPracticeSelection(lessonKey)
   );
   updateSources();
-  form.addEventListener("pointerdown", event => {
-    for (const picker of form.querySelectorAll(".dictation-picker[open]")) {
-      if (!picker.contains(event.target)) picker.open = false;
-    }
-  });
+  closePickersOnOutsidePress(form);
   modes.addEventListener("change", () => {
     start.textContent = isReviewMode() ? "进入复习" : "进入听写";
   });
@@ -771,9 +812,11 @@ function openStation(station) {
   activePractice = undefined;
   dialog.classList.toggle("dictation", station.id === "dictation");
   dialog.classList.toggle("pronunciation", station.id === "review");
+  dialog.classList.toggle("workshop", station.id === "copy");
   document.querySelector("#station-title").textContent = station.name;
   document.querySelector("#station-type").textContent = `${currentUnit().name} · ${station.type}`;
   const exercises = currentUnit()[station.id];
+  if (station.id === "copy") renderWorkshopSetup(currentUnit());
   if (station.id === "dictation") renderDictationSetup(currentUnit());
   if (station.id === "review") renderPronunciationOverview(exercises);
   dialog.showModal();
@@ -782,7 +825,7 @@ function openStation(station) {
   const url = location.href;
   history.pushState({ ...precedingState, zizidaoPractice: true }, "", url);
   practiceHistory = { precedingState, url };
-  body.querySelector(".dictation-modes input:checked, #start-pronunciation")?.focus();
+  body.querySelector(".dictation-modes input:checked, #start-pronunciation, #workshop-lesson summary")?.focus();
 }
 
 const savedUnit = readPracticeSelection("unit");

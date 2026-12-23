@@ -248,9 +248,9 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
   .card { min-height: 156px; padding: 12px 8px; }
 }
 
-:is(.dictation, .pronunciation) .dialog-header { position: relative; justify-content: center; text-align: center; padding-inline: 46px; }
-:is(.dictation, .pronunciation) .dialog-header form { position: absolute; inset-inline-end: 0; top: 0; }
-:is(.dictation, .pronunciation) #station-body { text-align: center; }
+:is(.dictation, .pronunciation, .workshop) .dialog-header { position: relative; justify-content: center; text-align: center; padding-inline: 46px; }
+:is(.dictation, .pronunciation, .workshop) .dialog-header form { position: absolute; inset-inline-end: 0; top: 0; }
+:is(.dictation, .pronunciation, .workshop) #station-body { text-align: center; }
 .pronunciation legend { margin-inline: auto; }
 .pronunciation-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .pronunciation-options button { margin: 0; min-width: 72px; }
@@ -291,7 +291,7 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 }
 .pronunciation-overview button:hover { background: #dceaff; }
 .pronunciation-overview button span:last-child { color: var(--ink); font-weight: 750; }
-:is(.dictation, .pronunciation) .dialog-actions { justify-content: center; }
+:is(.dictation, .pronunciation, .workshop) .dialog-actions { justify-content: center; }
 @media (max-width: 620px) {
   .head { flex-wrap: wrap; padding-block: 8px; }
 }
@@ -473,6 +473,79 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 .review-word strong { display: block; font-size: clamp(34px, 8vw, 56px); }
 .review-word span { display: block; color: var(--muted); font-size: 23px; }
 
+.workshop-setup, .workshop-round { width: min(100%, 340px); margin-inline: auto; }
+.workshop-setup { display: grid; gap: 13px; }
+.workshop-setup fieldset, .workshop-round fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.workshop legend {
+  margin-inline: auto;
+  padding: 0 6px;
+  color: var(--green);
+  font-weight: 750;
+}
+.workshop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.workshop-setup .primary { width: 100%; }
+.workshop-progress { color: var(--muted); font-size: 14px; font-weight: 750; }
+.workshop-round h3 { margin: 0 0 10px; }
+.workshop-prompt { margin: 5px 0 10px; font-size: clamp(26px, 8vw, 40px); }
+.workshop-prompt button { font-size: 16px; }
+.workshop-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.workshop-options button { font-size: clamp(16px, 5vw, 22px); }
+.workshop-options button[data-result="wrong"] { border-color: #ba5956; background: #fcecea; color: #a62828; }
+.workshop-options button[data-result="correct"] { border-color: #5f916f; background: #e5f3e8; color: var(--green); opacity: 1; }
+.workshop .feedback:empty { display: none; }
+.workshop-answer { margin-top: 8px; color: var(--green); }
+.workshop-answer.wrong-answer { color: #a62828; }
+.workshop-model.covered { visibility: hidden; }
+.workshop-square {
+  display: grid;
+  width: min(145px, 75%);
+  margin-inline: auto;
+  aspect-ratio: 1;
+  place-items: center;
+  background:
+    linear-gradient(to right, transparent calc(50% - .5px), #d4a5a1 50%, transparent calc(50% + .5px)),
+    linear-gradient(to bottom, transparent calc(50% - .5px), #d4a5a1 50%, transparent calc(50% + .5px)),
+    #fffdf6;
+  border: 1px solid #bf746d;
+  font-family: "Kaiti SC", KaiTi, STKaiti, "Noto Serif CJK SC", serif;
+  font-size: clamp(62px, 21vw, 91px);
+  line-height: 1;
+}
+.workshop-pinyin { margin: 5px 0 0; font-size: 23px; }
+.workshop-model-actions { margin-bottom: 12px; }
+.workshop-writing-controls { margin-bottom: 10px; }
+.workshop-handwriting { display: grid; gap: 12px; margin-bottom: 12px; }
+.handwriting-hanzi { width: min(172px, 78%); margin-bottom: 8px; }
+.handwriting-hanzi, .handwriting-cell { touch-action: none; user-select: none; }
+.workshop .handwriting-hanzi-status { min-height: 3em; font-size: 13px; line-height: 1.5; }
+.workshop .handwriting-hanzi-status:empty { display: block; }
+.handwriting-instructions, .handwriting-result { color: var(--muted); font-size: 13px; }
+.handwriting-pinyin { display: flex; width: min(100%, calc(var(--letters) * 68px)); margin: 0 auto 8px; }
+.handwriting-cell { flex: 1 1 0; min-width: 0; height: 92px; cursor: crosshair; }
+.handwriting-guide { stroke: #c7928e; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.handwriting-position { fill: #9a716c; pointer-events: none; }
+.handwriting-ink { fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.handwriting-review { pointer-events: none; }
+.workshop-round .workshop-mark { margin-bottom: 12px; }
+.workshop-mark label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.workshop-mark input { width: 17px; height: 17px; accent-color: var(--green); }
+.workshop-mistakes { width: fit-content; margin: 0 auto 14px; padding-inline-start: 22px; text-align: start; }
+
 .vocabulary-form {
   margin: 12px 0;
   padding: 12px;
@@ -495,6 +568,9 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 .vocabulary-fields input { width: 10rem; }
 .vocabulary-form .feedback:not(:empty) { margin-top: 8px; }
 .textbook-entries small { display: block; color: var(--green); }
+.textbook-entries .manual-word { display: flex; flex-direction: column; }
+.textbook-entries .remove-word { margin-top: auto; min-height: 32px; border-top: 1px solid var(--line); color: #a62828; }
+.textbook-entries .remove-word:hover { background: #fcecea; }
 
 .calendar { padding: 33px 0; }
 .calendar > .section-heading { margin-bottom: 16px; }

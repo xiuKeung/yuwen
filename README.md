@@ -16,6 +16,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 ## 练习和记录
 
+- **生字工坊**。按单元和课次练习。识字表可听音找字、看字选拼音，首轮答错的字会再练一次。写字表有范字、拼音和可重播的笔顺，支持纸上写或屏幕手写。手写时在田字格检查本题汉字的笔顺，在四线三格逐字母识别拼音。识别结果由孩子对照确认。
 - **听写山洞**。按单元、课次选择写字表或词语表。正式听写在交卷后展示答案和拼音，可勾出错词重听。复习模式直接展示字词和拼音，也可点读。
 - **多音字桥**。按单元读句子，选择加粗字的读音。
 - **课本字词**。点击字词可以听读。词语表支持手动添加老师补充词，自动生成拼音并允许修正。
@@ -28,6 +29,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | 文件 | 用途 |
 | --- | --- |
 | `index.html`、`styles.css`、`app.js` | 页面、样式和练习逻辑 |
+| `workshop.js` | 生字工坊的识字和写字练习 |
 | `textbook.js`、`exercises.js` | 课本字词、老师补充词和多音字题 |
 | `calendar.js` | 按日期保存和查看学习记录 |
 | `manifest.webmanifest`、`install.js`、`sw.js`、`icons/` | 安装入口、图标和离线缓存 |
@@ -35,3 +37,5 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | `vendor/` | 离线拼音转换库、音频素材和许可证 |
 
 普通话音频来源及重建方式见 [音频素材说明](vendor/pinyin-audio-LICENSE.txt)。
+
+笔顺演示使用 [Hanzi Writer](https://hanziwriter.org/) 和「汉字小百科」项目里的本地笔画数据。更新写字表后，可用 `node scripts/build-workshop-strokes.cjs <hanzi 项目目录>` 重建字岛用的笔画数据。许可证见 [Hanzi Writer](vendor/hanzi-writer-LICENSE.txt) 和 [字形数据](vendor/ARPHICPL.TXT)。
