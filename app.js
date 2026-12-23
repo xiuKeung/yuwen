@@ -1,0 +1,972 @@
+"use strict";
+
+const stations = [
+  { id: "copy", name: "生字工坊", type: "抄写", icon: "写", tint: "#f8edc9", summary: "练写生字词" },
+  { id: "dictation", name: "听写山洞", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
+  { id: "review", name: "多音字桥", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" }
+];
+
+const storageKey = "zizidao.unit-practice.v1";
+const completed = new Set();
+const dialog = document.querySelector("#station");
+const body = document.querySelector("#station-body");
+const finish = document.querySelector("#finish");
+const finishActions = finish.parentElement;
+const unitSelect = document.querySelector("#practice-unit");
+const unitOptions = document.querySelector("#unit-options");
+const courseSelect = document.querySelector("#course-select");
+const availableCourse = "2-upper";
+const cardList = document.querySelector("#cards");
+let activeStation;
+let activePractice;
+let practiceHistory;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+  if (Array.isArray(saved)) {
+    for (const [unitId, unit] of Object.entries(practiceUnits)) {
+      for (const station of stations) {
+        const key = `${unitId}:${station.id}`;
+        if (unit[station.id]?.length && saved.includes(key)) completed.add(key);
+      }
+    }
+  }
+} catch {
+  // Practice remains available when browser storage is unavailable.
+}
+
+function selectedUnitId() {
+  return unitSelect.querySelector(":checked").value;
+}
+
+function currentUnit() {
+  return practiceUnits[selectedUnitId()];
+}
+
+function completionKey(station) {
+  return `${selectedUnitId()}:${station.id}`;
+}
+
+function readPracticeSelection(key) {
+  try {
+    return localStorage.getItem(`zizidao.practice-selection.v1:${availableCourse}:${key}`);
+  } catch {
+    return null;
+  }
+}
+
+function savePracticeSelection(key, value) {
+  try {
+    localStorage.setItem(`zizidao.practice-selection.v1:${availableCourse}:${key}`, value);
+  } catch {
+    // The current practice can continue when browser storage is unavailable.
+  }
+}
+
+function renderMap() {
+  document.querySelector("#star-count").textContent = completed.size;
+  document.querySelector("#missions-title").textContent = `${currentUnit().name}关卡`;
+
+  cardList.replaceChildren(...stations.map(station => {
+    const card = document.createElement("button");
+    const exercises = currentUnit()[station.id];
+    const status = !exercises ? "待实现" : !exercises.length ? "待添加题目" : "进入关卡";
+    card.className = "card";
+    card.type = "button";
+    card.disabled = !exercises?.length;
+    card.style.setProperty("--tint", station.tint);
+    card.innerHTML = `
+      <span class="card-top"><span class="icon" aria-hidden="true">${station.icon}</span></span>
+      <span class="card-title">${station.name}</span>
+      <span class="card-detail">${station.summary}</span>
+      <span class="card-status">${status}</span>`;
+    card.addEventListener("click", () => openStation(station));
+    return card;
+  }));
+  renderTextbook();
+}
+
+function lessonLabel(lesson) {
+  return lesson.id === "园地" ? "语文园地" : `第 ${lesson.id} 课`;
+}
+
+function extraWordsKey(unitId, lesson) {
+  return `zizidao.extra-words.v1:${unitId}:${lesson.id}`;
+}
+
+function extraLessonWords(unitId, lesson) {
+  const key = extraWordsKey(unitId, lesson);
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(key) || "[]");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(saved) || !saved.length) return [];
+
+  const existing = new Set([...lesson.words, ...lesson.homeworkWords].map(entry => entry.text));
+  const unique = new Map();
+  for (const entry of saved) {
+    if (typeof entry?.text !== "string" || typeof entry.pinyin !== "string") continue;
+    const text = entry.text.trim().normalize("NFC");
+    if (text && !existing.has(text)) unique.set(text, { ...entry, text });
+  }
+  const words = [...unique.values()];
+  if (words.length !== saved.length) {
+    try {
+      if (words.length) localStorage.setItem(key, JSON.stringify(words));
+      else localStorage.removeItem(key);
+    } catch {
+      // Keep duplicates out of the practice session even if storage is read-only.
+    }
+  }
+  return words;
+}
+
+function lessonWords(unitId, lesson) {
+  const supplements = [...lesson.homeworkWords, ...extraLessonWords(unitId, lesson)];
+  return [...lesson.words, ...supplements.map(entry => ({ ...entry, supplemental: true }))];
+}
+
+function renderTextbookRows(container, lessons, key, unitId, read) {
+  container.replaceChildren();
+  for (const lesson of lessons) {
+    const vocabulary = key === "words" ? lessonWords(unitId, lesson) : lesson[key];
+    if (!vocabulary.length) continue;
+    const label = document.createElement("p");
+    label.className = "lesson-label";
+    label.textContent = lessonLabel(lesson);
+    const entries = document.createElement("ul");
+    entries.className = "textbook-entries";
+    for (const entry of vocabulary) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      const term = document.createElement("strong");
+      term.textContent = entry.text;
+      button.type = "button";
+      button.setAttribute("aria-label", `听读 ${entry.text}，${entry.pinyin}${entry.polyphonic ? "，多音字" : ""}`);
+      if (entry.polyphonic) {
+        item.className = "polyphonic";
+      }
+      button.append(term, document.createElement("br"), entry.pinyin);
+      if (entry.supplemental) {
+        const note = document.createElement("small");
+        note.textContent = "补充";
+        button.append(note);
+      }
+      button.addEventListener("click", () => read(entry.pinyin));
+      item.append(button);
+      entries.append(item);
+    }
+    container.append(label, entries);
+  }
+}
+
+function vocabularyForm(unitId, lessons, onSave) {
+  const form = document.createElement("form");
+  form.className = "vocabulary-form";
+  form.innerHTML = `
+    <p>添加补充词语</p>
+    <div class="vocabulary-fields">
+      <label>课次<select name="lesson"></select></label>
+      <label>词语<input name="word" placeholder="如：连忙" required></label>
+      <label>拼音（可修改）<input name="pinyin" placeholder="输入词语后自动生成"></label>
+      <button class="secondary" type="submit">添加词语</button>
+    </div>
+    <span class="feedback" role="status"></span>`;
+  const lessonSelect = form.elements.namedItem("lesson");
+  const wordInput = form.elements.namedItem("word");
+  const pinyinInput = form.elements.namedItem("pinyin");
+  const feedback = form.querySelector(".feedback");
+  const readWordInput = () => wordInput.value.trim().normalize("NFC");
+  const isChineseWord = text => /^\p{Script=Han}+$/u.test(text);
+  function suggestPinyin(text) {
+    if (!isChineseWord(text)) return "";
+    const known = textbookUnits.flat().flatMap(lesson => lesson.words).find(entry => entry.text === text);
+    if (known) return known.pinyin;
+    // Keep the reading taught in the second unit for these examples.
+    if (text === "一场雨") return "yī cháng yǔ";
+    if (text === "一场雪") return "yī cháng xuě";
+    const suggestion = window.pinyinPro?.pinyin(text, { toneType: "symbol", toneSandhi: false });
+    return suggestion && !/\p{Script=Han}/u.test(suggestion) ? suggestion : "";
+  }
+  function autofillPinyin() {
+    pinyinInput.value = suggestPinyin(readWordInput());
+    feedback.textContent = "";
+  }
+  wordInput.addEventListener("input", event => {
+    if (!event.isComposing) autofillPinyin();
+  });
+  wordInput.addEventListener("compositionend", autofillPinyin);
+  for (const lesson of lessons) lessonSelect.add(new Option(lessonLabel(lesson), lesson.id));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const lesson = lessons.find(item => item.id === lessonSelect.value);
+    const text = readWordInput();
+    if (!isChineseWord(text)) {
+      feedback.textContent = "请输入中文词语。";
+      return;
+    }
+    if (lessonWords(unitId, lesson).some(entry => entry.text === text)) {
+      feedback.textContent = `${lessonLabel(lesson)}已有「${text}」。`;
+      return;
+    }
+    const pinyin = pinyinInput.value.trim().normalize("NFC").replace(/\s+/g, " ") || suggestPinyin(text);
+    if (!pinyin || /\p{Script=Han}/u.test(pinyin)) {
+      feedback.textContent = "请在拼音栏填写或核对这个词的拼音。";
+      pinyinInput.focus();
+      return;
+    }
+    try {
+      const entries = [...extraLessonWords(unitId, lesson), { text, pinyin }];
+      localStorage.setItem(extraWordsKey(unitId, lesson), JSON.stringify(entries));
+    } catch {
+      feedback.textContent = "浏览器暂时无法保存，请检查存储设置后重试。";
+      return;
+    }
+    wordInput.value = "";
+    pinyinInput.value = "";
+    onSave();
+    feedback.textContent = `「${text}」已加入${lessonLabel(lesson)}的词语听写。`;
+    wordInput.focus();
+  });
+  return form;
+}
+
+function renderTextbook() {
+  const unitId = selectedUnitId();
+  const panel = document.querySelector("#textbook");
+  const content = document.querySelector("#textbook-lessons");
+  const lessons = currentUnit().lessons;
+  panel.hidden = !lessons;
+  content.replaceChildren();
+  if (!lessons) return;
+
+  const instruction = document.createElement("p");
+  instruction.className = "lesson-label";
+  instruction.textContent = "点击字词听读。";
+  const feedback = document.createElement("span");
+  feedback.className = "feedback";
+  feedback.setAttribute("role", "status");
+  content.append(instruction, feedback);
+  const read = createWordReader(feedback, () => panel.open && !panel.closest("#map-view").hidden);
+
+  for (const [key, title] of [["recognition", "识字表 · 认字、读音"], ["writing", "写字表 · 写字、写拼音"], ["words", "词语表 · 写词语、写拼音"]]) {
+    const list = document.createElement("details");
+    const heading = document.createElement("summary");
+    heading.textContent = title;
+    list.append(heading);
+    const rows = document.createElement("div");
+    const showRows = () => renderTextbookRows(rows, lessons, key, unitId, read);
+    if (key === "words") list.append(vocabularyForm(unitId, lessons, showRows));
+    showRows();
+    list.append(rows);
+    content.append(list);
+  }
+}
+
+function setFinishAvailable(available) {
+  finish.disabled = !available;
+  finishActions.hidden = !available;
+}
+
+function startPracticeRecord(activity, lessons, count, source = "") {
+  activePractice = {
+    activity,
+    course: courseSelect.selectedOptions[0].text,
+    unit: currentUnit().name,
+    lessons: lessons.map(lessonLabel),
+    count,
+    source
+  };
+  if (activity !== "review") activePractice.mistakes = [];
+}
+
+function finishPracticeRecord() {
+  if (!activePractice) return "";
+  const saved = practiceCalendar.add(activePractice);
+  activePractice = undefined;
+  return saved ? "" : " 浏览器无法保存学习记录，刷新后可能丢失。";
+}
+
+function dictationPicker(panel, onChange) {
+  const summary = panel.querySelector("summary");
+  const selected = summary.querySelector("span");
+  const list = panel.querySelector("ul");
+  let value;
+
+  function setChoices(choices, preferredValue = value) {
+    const choice = choices.find(entry => entry.value === preferredValue) || choices[0];
+    value = choice.value;
+    selected.textContent = choice.label;
+    list.replaceChildren(...choices.map(entry => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = entry.label;
+      button.setAttribute("aria-pressed", String(entry.value === value));
+      button.addEventListener("click", () => {
+        value = entry.value;
+        setChoices(choices);
+        panel.open = false;
+        summary.focus();
+        onChange?.();
+      });
+      item.append(button);
+      return item;
+    }));
+  }
+
+  panel.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !panel.open) return;
+    event.preventDefault();
+    panel.open = false;
+    summary.focus();
+  });
+  panel.addEventListener("toggle", () => {
+    if (!panel.open || !panel.isConnected) return;
+    const bounds = dialog.getBoundingClientRect();
+    const anchor = summary.getBoundingClientRect();
+    const below = bounds.bottom - anchor.bottom - 12;
+    const above = anchor.top - bounds.top - 12;
+    const openAbove = below < Math.min(list.scrollHeight + 2, 224) && above > below;
+    panel.classList.toggle("opens-above", openAbove);
+    list.style.setProperty("--picker-space", `${Math.max(0, openAbove ? above : below)}px`);
+  });
+
+  return { get value() { return value; }, setChoices };
+}
+
+function renderDictationSetup(unit) {
+  setFinishAvailable(false);
+  body.innerHTML = `
+    <form class="dictation-setup">
+      <fieldset class="dictation-modes">
+        <legend class="sr-only">练习模式</legend>
+        <label><input class="sr-only" type="radio" name="dictation-mode" value="dictation" checked><span>正式听写</span></label>
+        <label><input class="sr-only" type="radio" name="dictation-mode" value="review"><span>复习模式</span></label>
+      </fieldset>
+      <div class="dictation-field">
+        <span id="dictation-lesson-label">选课</span>
+        <details class="dictation-picker" id="dictation-lesson" name="dictation-setup">
+          <summary aria-labelledby="dictation-lesson-label dictation-lesson-value"><span id="dictation-lesson-value"></span></summary>
+          <ul aria-labelledby="dictation-lesson-label"></ul>
+        </details>
+      </div>
+      <div class="dictation-field">
+        <span id="dictation-source-label">题目</span>
+        <details class="dictation-picker" id="dictation-source" name="dictation-setup">
+          <summary aria-labelledby="dictation-source-label dictation-source-value"><span id="dictation-source-value"></span></summary>
+          <ul aria-labelledby="dictation-source-label"></ul>
+        </details>
+      </div>
+      <button class="primary" type="submit">进入听写</button>
+    </form>`;
+  const form = body.querySelector("form");
+  const modes = form.querySelector(".dictation-modes");
+  const isReviewMode = () => modes.querySelector(":checked").value === "review";
+  const unitId = selectedUnitId();
+  const lessonKey = `lesson:${unitId}`;
+  const lessonSelect = dictationPicker(form.querySelector("#dictation-lesson"), () => {
+    savePracticeSelection(lessonKey, lessonSelect.value);
+    updateSources();
+  });
+  const sourceSelect = dictationPicker(form.querySelector("#dictation-source"));
+  const start = form.querySelector('button[type="submit"]');
+  const selectedLesson = () => unit.lessons.find(lesson => lesson.id === lessonSelect.value);
+  function updateSources() {
+    const lesson = selectedLesson();
+    const words = lessonWords(unitId, lesson);
+    const choices = [{ value: "writing", label: `写字表（${lesson.writing.length} 题）` }];
+    if (words.length) choices.unshift({ value: "words", label: `词语表（${words.length} 题）` });
+    sourceSelect.setChoices(choices);
+  }
+  lessonSelect.setChoices(
+    unit.lessons.map(lesson => ({ value: lesson.id, label: lessonLabel(lesson) })),
+    readPracticeSelection(lessonKey)
+  );
+  updateSources();
+  form.addEventListener("pointerdown", event => {
+    for (const picker of form.querySelectorAll(".dictation-picker[open]")) {
+      if (!picker.contains(event.target)) picker.open = false;
+    }
+  });
+  modes.addEventListener("change", () => {
+    start.textContent = isReviewMode() ? "进入复习" : "进入听写";
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    pinyinPlayback.prepare().catch(() => {});
+    pinyinPlayback.stop();
+    const lesson = selectedLesson();
+    const writing = sourceSelect.value === "writing";
+    const words = writing ? writingPrompts(lesson) : lessonWords(unitId, lesson);
+    const review = isReviewMode();
+    startPracticeRecord(review ? "review" : "dictation", [lesson], words.length, writing ? "写字表" : "词语表");
+    if (review) renderDictationReview(words);
+    else renderDictation(words);
+    body.querySelector("#speak").focus();
+  });
+}
+
+function writingPrompts(lesson) {
+  const readingCues = {
+    "哪:nǎ": ["哪里", "nǎ lǐ"], "那:nà": ["那里", "nà lǐ"], "发:fā": ["出发", "chū fā"], "处:chù": ["一处", "yī chù"],
+    "柏:bǎi": ["松柏", "sōng bǎi"], "吗:ma": ["好吗", "hǎo ma"], "啊:a": ["真好啊", "zhēn hǎo a"], "曲:qǔ": ["歌曲", "gē qǔ"],
+    "数:shǔ": ["数星星", "shǔ xīng xing"], "尽:jìn": ["尽头", "jìn tóu"], "钉:dìng": ["钉木板", "dìng mù bǎn"],
+    "呀:ya": ["快来呀", "kuài lái ya"], "答:dá": ["回答", "huí dá"], "种:zhòng": ["种花", "zhòng huā"], "吧:ba": ["走吧", "zǒu ba"],
+    "难:nán": ["难忘", "nán wàng"], "似:sì": ["相似", "xiāng sì"], "切:qiè": ["一切", "yī qiè"], "散:sàn": ["散步", "sàn bù"],
+    "得:de": ["跑得快", "pǎo de kuài"], "谁:shuí": ["谁来了", "shuí lái le"], "仔:zǐ": ["仔细", "zǐ xì"], "呢:ne": ["在哪儿呢", "zài nǎr ne"]
+  };
+  return lesson.writing.map(entry => {
+    const related = lesson.words.find(word => [...word.text].some((character, index) =>
+      character === entry.text && word.pinyin.split(" ")[index] === entry.pinyin));
+    const [text, pinyin] = readingCues[`${entry.text}:${entry.pinyin}`] || [related?.text, related?.pinyin];
+    if (!text) return entry;
+    const position = text.indexOf(entry.text);
+    const instruction = position === 0 ? "dì yī ge zì"
+      : position === text.length - 1 ? "zuì hòu yī ge zì"
+      : `dì ${["yī", "èr", "sān", "sì"][position]} ge zì`;
+    return { ...entry, spokenPinyin: `${pinyin} ， ${instruction}` };
+  });
+}
+
+function createWordReader(feedback, isOpen = () => dialog.open) {
+  let revision = 0;
+  return function read(pinyin, onEnd) {
+    const current = ++revision;
+    const isCurrent = () => current === revision && feedback.isConnected && isOpen();
+    feedback.textContent = "";
+    pinyinPlayback.play(pinyin, () => {
+      if (isCurrent()) onEnd?.();
+    }).catch(error => {
+      if (isCurrent()) feedback.textContent = error.message === "missing-pinyin"
+        ? "这项缺少可用的书面读音，请核对拼音。"
+        : "没能播放书面读音，请再点一次听读。";
+    });
+  };
+}
+
+function renderDictationReview(words) {
+  setFinishAvailable(false);
+  body.innerHTML = `
+    <p>听一听，看着屏幕，在纸上写字词和拼音。</p>
+    <div class="exercise">
+      <div role="status">
+        <p id="word-progress"></p>
+        <p class="review-word"><strong id="review-term"></strong><span id="review-pinyin"></span></p>
+      </div>
+      <div class="dictation-controls">
+        <button type="button" id="previous-word">上一个</button>
+        <button type="button" id="speak">🔊 听读</button>
+        <button type="button" id="next-word">下一个</button>
+      </div>
+      <span id="word-feedback" class="feedback" role="status"></span>
+    </div>`;
+  const progress = body.querySelector("#word-progress");
+  const term = body.querySelector("#review-term");
+  const pinyin = body.querySelector("#review-pinyin");
+  const speak = body.querySelector("#speak");
+  const previous = body.querySelector("#previous-word");
+  const next = body.querySelector("#next-word");
+  const feedback = body.querySelector("#word-feedback");
+  const read = createWordReader(feedback);
+  let index = 0;
+  let autoRead;
+
+  function showWord() {
+    window.clearTimeout(autoRead);
+    pinyinPlayback.stop();
+    feedback.textContent = "";
+    progress.textContent = `复习 · 第 ${index + 1} / ${words.length} 个`;
+    term.textContent = words[index].text;
+    pinyin.textContent = words[index].pinyin;
+    previous.disabled = index === 0;
+    next.textContent = index === words.length - 1 ? "结束复习" : "下一个";
+    autoRead = window.setTimeout(() => {
+      if (dialog.open && feedback.isConnected) read(words[index].spokenPinyin || words[index].pinyin);
+    }, 200);
+  }
+
+  speak.addEventListener("click", () => {
+    window.clearTimeout(autoRead);
+    read(words[index].spokenPinyin || words[index].pinyin);
+  });
+  previous.addEventListener("click", () => {
+    index -= 1;
+    showWord();
+    if (previous.disabled) speak.focus();
+  });
+  next.addEventListener("click", () => {
+    if (index === words.length - 1) {
+      window.clearTimeout(autoRead);
+      document.querySelector("#announcement").textContent = `复习完成。${finishPracticeRecord()}`;
+      dialog.close();
+      return;
+    }
+    index += 1;
+    showWord();
+  });
+  showWord();
+}
+
+function renderDictation(words, retry = false) {
+  setFinishAvailable(false);
+  body.innerHTML = `
+    <p>听到字词后，在纸上写字和拼音。写完一题，再点「下一个」。</p>
+    <div class="exercise">
+      <p id="word-progress" role="status"></p>
+      <div class="dictation-controls">
+        <button type="button" id="previous-word" disabled>上一个</button>
+        <button type="button" id="speak">🔊 再听一遍</button>
+        <button type="button" id="next-word" disabled>下一个</button>
+      </div>
+      <span id="word-feedback" class="feedback" role="status"></span>
+    </div>`;
+  const progress = body.querySelector("#word-progress");
+  const speak = body.querySelector("#speak");
+  const previous = body.querySelector("#previous-word");
+  const next = body.querySelector("#next-word");
+  const feedback = body.querySelector("#word-feedback");
+  const read = createWordReader(feedback);
+  let index = 0;
+
+  function showWordPosition() {
+    progress.textContent = `${retry ? "错词重听" : "听写"} · 第 ${index + 1} / ${words.length} 题`;
+    previous.disabled = index === 0;
+    next.textContent = index === words.length - 1 ? "我写完了" : "下一个";
+  }
+
+  function readWord() {
+    next.disabled = true;
+    read(words[index].spokenPinyin || words[index].pinyin, () => { next.disabled = false; });
+  }
+
+  speak.addEventListener("click", readWord);
+  previous.addEventListener("click", () => {
+    index -= 1;
+    showWordPosition();
+    readWord();
+    if (previous.disabled) speak.focus();
+  });
+  next.addEventListener("click", () => {
+    if (index === words.length - 1) {
+      pinyinPlayback.stop();
+      renderCorrection(words, retry);
+      return;
+    }
+    index += 1;
+    showWordPosition();
+    readWord();
+    speak.focus();
+  });
+  showWordPosition();
+  if (retry) speak.focus();
+  readWord();
+}
+
+function correctionSyllables(pinyin, characters) {
+  const syllables = pinyin.trim().split(/[\s'’]+|(?<=[1-5])(?=\p{L})/u);
+  for (let index = 1; index < characters.length && syllables.length < characters.length; index += 1) {
+    const previous = syllables[index - 1] || "";
+    if (characters[index] === "儿" && /r[1-5]?$/.test(previous)) {
+      syllables[index - 1] = previous.replace(/r([1-5])?$/, "$1");
+      syllables.splice(index, 0, "r");
+    }
+  }
+  return syllables.length === characters.length ? syllables : [];
+}
+
+function renderCorrection(words, isRetry) {
+  body.innerHTML = `
+    <h3 id="correction-title" tabindex="-1">对照订正</h3>
+    <p>逐字核对纸上的答案，再勾选每个字的汉字或拼音是否写错。</p>
+    <ol class="answer-list"></ol>
+    <button type="button" class="secondary" id="retry-words" disabled>只重听写错的字词</button>`;
+  const list = body.querySelector(".answer-list");
+  const retry = body.querySelector("#retry-words");
+  const mistakes = new Map();
+
+  for (const word of words) {
+    const row = document.createElement("li");
+    const term = document.createElement("strong");
+    const pinyin = document.createElement("span");
+    const characters = [...word.text];
+    const syllables = correctionSyllables(word.pinyin, characters);
+    const cells = document.createElement("div");
+    const characterMistakes = new Map();
+    term.textContent = word.text;
+    pinyin.className = "answer-pinyin";
+    pinyin.textContent = word.pinyin;
+    cells.className = "answer-characters";
+    for (const [index, character] of characters.entries()) {
+      const cell = document.createElement("fieldset");
+      const heading = document.createElement("legend");
+      const syllable = document.createElement("span");
+      const checks = document.createElement("div");
+      heading.textContent = character;
+      syllable.className = "answer-syllable";
+      syllable.textContent = syllables[index] || "";
+      checks.className = "answer-checks";
+      const kinds = new Set();
+      for (const kind of ["汉字", "拼音"]) {
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.setAttribute("aria-label", `${word.text}第 ${index + 1} 个字「${character}」的${kind}写错了`);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) kinds.add(kind);
+          else kinds.delete(kind);
+          if (kinds.size) characterMistakes.set(index, { index, character, pinyin: syllables[index], kinds: [...kinds] });
+          else characterMistakes.delete(index);
+          if (characterMistakes.size) mistakes.set(word, [...characterMistakes.values()].sort((a, b) => a.index - b.index));
+          else mistakes.delete(word);
+          retry.disabled = mistakes.size === 0;
+          if (!isRetry && activePractice?.activity === "dictation") {
+            activePractice.mistakes = words.filter(entry => mistakes.has(entry)).map(entry => ({
+              text: entry.text, pinyin: entry.pinyin, characters: mistakes.get(entry)
+            }));
+          }
+        });
+        label.append(checkbox, `${kind}错`);
+        checks.append(label);
+      }
+      cell.append(heading, syllable, checks);
+      cells.append(cell);
+    }
+    row.append(term, pinyin, cells);
+    list.append(row);
+  }
+
+  retry.addEventListener("click", () => renderDictation(words.filter(word => mistakes.has(word)), true));
+  setFinishAvailable(true);
+  body.querySelector("#correction-title").focus();
+}
+
+function renderPronunciationOverview(examples) {
+  setFinishAvailable(false);
+  body.innerHTML = `
+    <h3 id="pronunciation-overview-title">本单元多音字</h3>
+    <p class="pronunciation-overview-help">点例词听读。</p>
+    <ul class="pronunciation-overview" aria-labelledby="pronunciation-overview-title"></ul>
+    <span class="feedback" role="status"></span>
+    <button type="button" class="primary" id="start-pronunciation">开始练习</button>`;
+  const readingsByCharacter = new Map();
+  for (const { character, answer, exampleWord, examplePinyin } of examples) {
+    if (!readingsByCharacter.has(character)) readingsByCharacter.set(character, new Map());
+    readingsByCharacter.get(character).set(answer, { word: exampleWord, pinyin: examplePinyin });
+  }
+  const list = body.querySelector(".pronunciation-overview");
+  const read = createWordReader(body.querySelector(".feedback"));
+  for (const [character, readings] of readingsByCharacter) {
+    const item = document.createElement("li");
+    const term = document.createElement("strong");
+    term.textContent = character;
+    item.append(term);
+    for (const [pinyin, exampleWord] of readings) {
+      const { word, pinyin: wordPinyin } = exampleWord;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", `听读 ${word}，${character}读 ${pinyin}`);
+      const reading = document.createElement("span");
+      reading.textContent = pinyin;
+      const example = document.createElement("span");
+      example.textContent = word;
+      button.append(reading, example);
+      button.addEventListener("click", () => read(wordPinyin));
+      item.append(button);
+    }
+    list.append(item);
+  }
+  body.querySelector("#start-pronunciation").addEventListener("click", () => {
+    pinyinPlayback.stop();
+    const lessonIds = new Set(examples.map(example => example.lessonId));
+    const lessons = currentUnit().lessons.filter(lesson => lessonIds.has(lesson.id));
+    startPracticeRecord("pronunciation", lessons, examples.length);
+    renderPronunciation(examples);
+    body.querySelector("legend").focus();
+  });
+}
+
+function renderPronunciation(examples, { index = 0, mistakes = new Set(), retry = false } = {}) {
+  setFinishAvailable(false);
+  const example = examples[index];
+  body.innerHTML = `
+    <p>${retry ? "错题重做 · " : ""}第 ${index + 1} / ${examples.length} 题 · 选出加粗字的读音</p>
+    <div class="exercise">
+      <fieldset>
+        <legend tabindex="-1"></legend>
+        <div class="pronunciation-options"></div>
+        <span class="feedback" role="status"></span>
+      </fieldset>
+    </div>`;
+  const group = body.querySelector("fieldset");
+  const sentence = group.querySelector("legend");
+  const target = document.createElement("strong");
+  target.className = "target-character";
+  target.textContent = example.character;
+  sentence.append(example.before, target, example.after);
+  const feedback = group.querySelector(".feedback");
+  const choices = group.querySelector(".pronunciation-options");
+  let recordedMistake;
+  const options = example.options.map(reading => {
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.textContent = reading;
+    choice.setAttribute("aria-pressed", "false");
+    choices.append(choice);
+    return choice;
+  });
+
+  for (const choice of options) {
+    choice.addEventListener("click", () => {
+      for (const option of options) option.setAttribute("aria-pressed", String(option === choice));
+      if (choice.textContent !== example.answer) {
+        mistakes.add(example);
+        if (!retry && activePractice?.activity === "pronunciation") {
+          if (!recordedMistake) {
+            recordedMistake = {
+              text: sentence.textContent,
+              character: example.character,
+              pinyin: example.answer,
+              choices: []
+            };
+            activePractice.mistakes.push(recordedMistake);
+          }
+          if (!recordedMistake.choices.includes(choice.textContent)) {
+            recordedMistake.choices.push(choice.textContent);
+          }
+        }
+        feedback.classList.add("wrong-answer");
+        feedback.textContent = `再试一次。${example.hint}`;
+        return;
+      }
+      feedback.classList.remove("wrong-answer");
+      feedback.textContent = `答对了！这里的「${example.character}」读 ${example.answer}。`;
+      for (const option of options) option.disabled = true;
+      window.setTimeout(() => {
+        if (!dialog.open || !feedback.isConnected) return;
+        if (index + 1 < examples.length) {
+          renderPronunciation(examples, { index: index + 1, mistakes, retry });
+        } else if (mistakes.size) {
+          renderPronunciation([...mistakes], { retry: true });
+        } else {
+          setFinishAvailable(true);
+          finish.focus();
+          return;
+        }
+        body.querySelector("legend").focus();
+      }, 1000);
+    });
+  }
+}
+
+function openStation(station) {
+  activeStation = station;
+  activePractice = undefined;
+  dialog.classList.toggle("dictation", station.id === "dictation");
+  dialog.classList.toggle("pronunciation", station.id === "review");
+  document.querySelector("#station-title").textContent = station.name;
+  document.querySelector("#station-type").textContent = `${currentUnit().name} · ${station.type}`;
+  const exercises = currentUnit()[station.id];
+  if (station.id === "dictation") renderDictationSetup(currentUnit());
+  if (station.id === "review") renderPronunciationOverview(exercises);
+  dialog.showModal();
+  // Keep an in-page Back destination while the practice dialog is open.
+  const precedingState = history.state;
+  const url = location.href;
+  history.pushState({ ...precedingState, zizidaoPractice: true }, "", url);
+  practiceHistory = { precedingState, url };
+  body.querySelector(".dictation-modes input:checked, #start-pronunciation")?.focus();
+}
+
+const savedUnit = readPracticeSelection("unit");
+const initialUnit = Object.hasOwn(practiceUnits, savedUnit) ? savedUnit : "1";
+for (const [id, unit] of Object.entries(practiceUnits)) {
+  const label = document.createElement("label");
+  label.className = "unit-option";
+  const input = document.createElement("input");
+  input.className = "sr-only";
+  input.type = "radio";
+  input.name = "practice-unit";
+  input.value = id;
+  input.checked = id === initialUnit;
+  const title = document.createElement("span");
+  title.textContent = unit.name;
+  label.append(input, title);
+  unitOptions.append(label);
+}
+
+function revealUnit(label, behavior = "auto", includeNeighbor = false) {
+  const viewport = unitOptions.getBoundingClientRect();
+  const button = label.getBoundingClientRect();
+  const inset = 3;
+  const left = button.left - viewport.left - inset;
+  const right = button.right - viewport.right + inset;
+  let distance = 0;
+  if (left < 0) {
+    const neighbor = includeNeighbor && label.previousElementSibling?.getBoundingClientRect();
+    distance = neighbor ? Math.max(neighbor.left - viewport.left - inset, right) : left;
+  } else if (right > 0) {
+    const neighbor = includeNeighbor && label.nextElementSibling?.getBoundingClientRect();
+    distance = neighbor ? Math.min(neighbor.right - viewport.right + inset, left) : right;
+  }
+  if (distance) unitOptions.scrollBy({ left: distance, behavior });
+}
+
+unitOptions.addEventListener("click", event => {
+  const label = event.target.closest(".unit-option");
+  if (label) revealUnit(label, "auto", true);
+});
+unitSelect.addEventListener("change", event => {
+  savePracticeSelection("unit", event.target.value);
+  revealUnit(event.target.closest(".unit-option"), "auto", true);
+  renderMap();
+});
+
+finish.addEventListener("click", () => {
+  if (!dialog.open || finish.disabled) return;
+  const historyMessage = finishPracticeRecord();
+  const key = completionKey(activeStation);
+  const earned = !completed.has(key);
+  completed.add(key);
+  let storageMessage = "";
+  try {
+    localStorage.setItem(storageKey, JSON.stringify([...completed]));
+  } catch {
+    storageMessage = " 浏览器无法保存进度，刷新后可能丢失。";
+  }
+  renderMap();
+  document.querySelector("#announcement").textContent = earned
+    ? `获得一颗星！${storageMessage}${historyMessage}`
+    : `练习完成。${storageMessage}${historyMessage}`;
+  dialog.close();
+});
+
+dialog.addEventListener("cancel", event => event.preventDefault());
+window.addEventListener("popstate", () => {
+  if (!dialog.open || !practiceHistory || history.state?.zizidaoPractice) return;
+  const { precedingState, url } = practiceHistory;
+  history.pushState({ ...precedingState, zizidaoPractice: true }, "", url);
+});
+
+dialog.addEventListener("close", () => {
+  if (practiceHistory && history.state?.zizidaoPractice) history.back();
+  practiceHistory = undefined;
+  pinyinPlayback.stop();
+  if (document.querySelector("#map-view").hidden) return;
+  cardList.children[stations.indexOf(activeStation)].focus();
+});
+
+const archiveDate = document.querySelector("#archive-date");
+const archiveDates = Object.keys(window.homeworkArchive).sort().reverse();
+const formatArchiveDate = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric", month: "long", day: "numeric", weekday: "short", timeZone: "UTC"
+});
+for (const date of archiveDates) {
+  archiveDate.add(new Option(formatArchiveDate.format(new Date(date)), date));
+}
+archiveDate.value = archiveDates[0] || "all";
+
+function renderArchiveTask(task) {
+  const item = document.createElement("li");
+  if (typeof task === "string") {
+    item.textContent = task;
+    return item;
+  }
+  item.textContent = task.text;
+  const children = document.createElement("ul");
+  children.append(...task.children.map(renderArchiveTask));
+  item.append(children);
+  return item;
+}
+
+function renderArchive() {
+  const dates = archiveDate.value === "all" ? archiveDates : [archiveDate.value];
+  const results = document.querySelector("#archive-results");
+  results.replaceChildren(...dates.map(date => {
+    const group = document.createElement("section");
+    const heading = document.createElement("h2");
+    const tasks = document.createElement("ul");
+    group.className = "archive-day";
+    group.dataset.date = date;
+    heading.textContent = formatArchiveDate.format(new Date(date));
+    tasks.append(...window.homeworkArchive[date].map(renderArchiveTask));
+    group.append(heading, tasks);
+    return group;
+  }));
+}
+archiveDate.addEventListener("change", renderArchive);
+
+function loadArchiveOriginal(visible) {
+  const container = document.querySelector("#archive-original-content");
+  container.replaceChildren();
+  if (!visible) return;
+  const url = new URL(document.querySelector("#course-archive-link").href);
+  url.searchParams.set("_zizidao", Date.now().toString());
+  const frame = document.createElement("iframe");
+  frame.className = "archive-original-frame";
+  frame.title = "腾讯文档原文";
+  frame.src = url.href;
+  container.append(frame);
+}
+
+for (const [index, number] of [..."一二三四五六"].entries()) {
+  const group = document.createElement("optgroup");
+  group.label = `${number}年级`;
+  group.append(
+    new Option(`${group.label}上册`, `${index + 1}-upper`),
+    new Option(`${group.label}下册`, `${index + 1}-lower`)
+  );
+  courseSelect.append(group);
+}
+courseSelect.value = availableCourse;
+
+function renderView() {
+  if (dialog.open) return;
+  const view = location.hash === "#archive" ? "archive" : location.hash === "#calendar" ? "calendar" : "map";
+  const hasContent = courseSelect.value === availableCourse;
+  const courseLabel = courseSelect.selectedOptions[0].text;
+  document.querySelector("#map-view").hidden = view !== "map";
+  document.querySelector("#archive-view").hidden = view !== "archive";
+  document.querySelector("#calendar-view").hidden = view !== "calendar";
+  document.querySelector("#hero-grade").textContent = courseLabel;
+  document.querySelector("#hero-description").hidden = !hasContent;
+  document.querySelector("#course-practice").hidden = !hasContent;
+  document.querySelector("#course-archive").hidden = !hasContent;
+  document.querySelector("#course-archive-link").hidden = !hasContent;
+  const practiceUnavailable = document.querySelector("#practice-unavailable");
+  const archiveUnavailable = document.querySelector("#archive-unavailable");
+  practiceUnavailable.hidden = hasContent;
+  archiveUnavailable.hidden = hasContent;
+  if (!hasContent) {
+    practiceUnavailable.textContent = `${courseLabel}暂无练习题库。`;
+    archiveUnavailable.textContent = `${courseLabel}暂无作业备份。`;
+  }
+  if (view === "map" && hasContent) revealUnit(unitSelect.querySelector(":checked").closest(".unit-option"), "instant");
+  const showArchive = view === "archive" && hasContent;
+  if (showArchive) renderArchive();
+  loadArchiveOriginal(showArchive);
+  if (view === "calendar") practiceCalendar.render();
+  for (const link of document.querySelectorAll("[data-view]")) {
+    if (link.dataset.view === view) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  }
+}
+
+document.querySelector('[data-view="archive"]').addEventListener("click", () => {
+  if (location.hash === "#archive" && courseSelect.value === availableCourse) loadArchiveOriginal(true);
+});
+courseSelect.addEventListener("change", () => {
+  pinyinPlayback.stop();
+  renderView();
+});
+window.addEventListener("hashchange", renderView);
+for (const [index, lessons] of textbookUnits.entries()) {
+  for (const lesson of lessons) extraLessonWords(index + 1, lesson);
+}
+renderMap();
+renderView();

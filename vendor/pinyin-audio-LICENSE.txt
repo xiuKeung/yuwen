@@ -1,0 +1,15 @@
+字字岛普通话拼音音频
+
+- 基础普通话音节来自 Davin Fifield 的 mp3-chinese-pinyin-sound，
+  按其 Unlicense 提供。https://github.com/davinfifield/mp3-chinese-pinyin-sound
+- lǚ、nǚ、xiáng、xiū 使用 Audio-CMN（2015）的 CC BY-SA 4.0 音节录音。
+  发音人 Chen Wang，项目维护 Hugo Pierre Lopez。
+  https://github.com/hugolpz/audio-cmn
+  https://creativecommons.org/licenses/by-sa/4.0/
+  对录音进行了裁切、减速和音频打包。上述四个片段及其修改仍以 CC BY-SA 4.0 提供。
+- 基础音频源中缺少轻声的音节，使用同一套录音中的对应音节作短读处理。
+- 哪儿、点儿、会儿、块儿由 macOS Tingting 语音生成，用于个人学习。
+
+使用 scripts/build-pronunciation-bank.py 重建本地音频包。
+参数依次为基础 MP3 目录、补充音频目录和可选的输出文件路径。
+生成需要 Python 3 和 FFmpeg。
