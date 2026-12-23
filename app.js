@@ -446,6 +446,7 @@ function renderDictationSetup(unit) {
   const selectedLesson = () => unit.lessons.find(lesson => lesson.id === lessonSelect.value);
   function updateSources() {
     const lesson = selectedLesson();
+    document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)} · 听写`;
     const words = lessonWords(unitId, lesson);
     const choices = [{ value: "writing", label: `写字表（${lesson.writing.length} 题）` }];
     if (words.length) choices.unshift({ value: "words", label: `词语表（${words.length} 题）` });
@@ -658,15 +659,10 @@ function renderCorrection(words, isRetry) {
 
   for (const word of words) {
     const row = document.createElement("li");
-    const term = document.createElement("strong");
-    const pinyin = document.createElement("span");
     const characters = [...word.text];
     const syllables = correctionSyllables(word.pinyin, characters);
     const cells = document.createElement("div");
     const characterMistakes = new Map();
-    term.textContent = word.text;
-    pinyin.className = "answer-pinyin";
-    pinyin.textContent = word.pinyin;
     cells.className = "answer-characters";
     for (const [index, character] of characters.entries()) {
       const cell = document.createElement("fieldset");
@@ -703,7 +699,7 @@ function renderCorrection(words, isRetry) {
       cell.append(heading, syllable, checks);
       cells.append(cell);
     }
-    row.append(term, pinyin, cells);
+    row.append(cells);
     list.append(row);
   }
 

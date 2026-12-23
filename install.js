@@ -92,7 +92,8 @@ if ("serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(l
       const { scope, cache, files, missing } = await inspect();
       let count = files.length - missing.length;
       for (const url of missing) {
-        const label = url.endsWith(practiceAssets.audio) ? " · 朗读音频" : "";
+        const block = pinyinBlockFiles.findIndex(path => url.endsWith("/" + path));
+        const label = block < 0 ? "" : ` · 朗读音频第 ${block + 1} / ${pinyinBlockFiles.length} 段`;
         status.textContent = `已保存 ${count} / ${files.length}${label}`;
         const response = await fetch(url, { cache: "no-cache", headers: { "X-Zizidao-Offline-Download": "1" } });
         if (!response.ok) throw new Error("download-failed");

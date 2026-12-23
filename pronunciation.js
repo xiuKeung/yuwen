@@ -30,14 +30,14 @@ const pinyinPlayback = (() => {
     return context.state === "running" ? Promise.resolve() : context.resume();
   }
 
-  function decodeBlock(index) {
+  function decodeBlock(index, encoded) {
     const cached = buffers.get(index);
     if (cached) {
       buffers.delete(index);
       buffers.set(index, cached);
       return cached;
     }
-    const binary = Uint8Array.from(atob(pinyinAudioBank.blocks[index]), char => char.charCodeAt(0));
+    const binary = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
     const pending = context.decodeAudioData(binary.buffer).catch(error => {
       buffers.delete(index);
       throw error;
@@ -56,14 +56,23 @@ const pinyinPlayback = (() => {
   async function play(pinyin, onEnd) {
     stop();
     const request = generation;
-    await Promise.all([prepare(), loadPracticeAsset("audio")]);
+    const syllables = codes(pinyin);
+    const phrase = syllables.join(" ");
+    const wholeWord = phrase === "wan3 shang4" || phrase === "wu2 shu4";
+    await Promise.all([prepare(), loadPracticeAsset(wholeWord ? "words" : "audio")]);
     if (request !== generation) return;
-    const audio = codes(pinyin).map(code => pinyinAudioBank.index[code]);
+    const audio = wholeWord ? [[phrase, 0]] : syllables.map(code => pinyinAudioBank.index[code]);
     if (audio.some(clip => !clip)) throw new Error("missing-pinyin");
-    const decoded = await Promise.all(audio.map(([block]) => decodeBlock(block)));
+    if (!wholeWord) {
+      const blocks = new Set(audio.map(([block]) => block));
+      await Promise.all([...blocks].map(block => loadPracticeScript(pinyinBlockFiles[block])));
+      if (request !== generation) return;
+    }
+    const decoded = await Promise.all(audio.map(([block]) =>
+      decodeBlock(block, wholeWord ? mandarinWords[phrase] : pinyinAudioBank.blocks[block])));
     if (request !== generation) return;
 
-    const rate = pinyinAudioBank.sampleRate;
+    const rate = wholeWord ? decoded[0].sampleRate : pinyinAudioBank.sampleRate;
     let startTime = context.currentTime + 0.035;
     audio.forEach(([, offset, length], index) => {
       const source = context.createBufferSource();
@@ -75,8 +84,9 @@ const pinyinPlayback = (() => {
         playing = playing.filter(node => node !== source);
         if (index === audio.length - 1) onEnd?.();
       };
-      source.start(startTime, offset / rate, length / rate);
-      startTime += length / rate + 0.025;
+      const duration = wholeWord ? source.buffer.duration : length / rate;
+      source.start(startTime, offset / rate, duration);
+      startTime += duration + 0.025;
       playing.push(source);
     });
   }

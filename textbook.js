@@ -19,7 +19,7 @@ const textbookRows = [
   [
     ["4", "虹浇壶提洒挑镜拿系荡裙|hóng jiāo hú tí sǎ tiāo jìng ná jì dàng qún", "丽提吗圆哥秋挂啊|lì tí ma yuán gē qiū guà a", "天上:tiān shàng/美丽:měi lì/爸爸:bà ba/下来:xià lái/不用:bù yòng/高兴:gāo xìng/哥哥:gē ge/秋千:qiū qiān/彩云:cǎi yún"],
     ["5", "婆候趣舅或留份喂逃曲者服扑鼻|pó hòu qù jiù huò liú fèn wèi táo qǔ zhě fú pū bí", "宝玩活些总给诉曲名香|bǎo wán huó xiē zǒng gěi sù qǔ míng xiāng", "宝贝:bǎo bèi/干活:gàn huó/回来:huí lái/一些:yī xiē/天气:tiān qì/欢快:huān kuài/它们:tā men/告诉:gào su/名字:míng zi/出门:chū mén"],
-    ["6", "珍碧靠仰颗距变祖勺绕转*楚汉刻研|zhēn bì kào yǎng kē jù biàn zǔ sháo rào zhuàn chǔ hàn kè yán", "数晚奶您爷很变勺张汉|shǔ wǎn nǎi nín yé hěn biàn sháo zhāng hàn", "星星:xīng xing/晚上:wǎn shang/无数:wú shù/奶奶:nǎi nai/中间:zhōng jiān/总是:zǒng shì/爷爷:yé ye/北边:běi biān/勺子:sháo zi/转动:zhuàn dòng/这个:zhè ge/后来:hòu lái"],
+    ["6", "珍碧靠仰颗距变祖勺绕转*楚汉刻研|zhēn bì kào yǎng kē jù biàn zǔ sháo rào zhuàn chǔ hàn kè yán", "数晚奶您爷很变勺张汉|shǔ wǎn nǎi nín yé hěn biàn sháo zhāng hàn", "星星:xīng xing/晚上:wǎn shàng/无数:wú shù/奶奶:nǎi nai/中间:zhōng jiān/总是:zǒng shì/爷爷:yé ye/北边:běi biān/勺子:sháo zi/转动:zhuàn dòng/这个:zhè ge/后来:hòu lái"],
     ["园地", "弹钢琴捏泥围滚铁环滑梯|tán gāng qín niē ní wéi gǔn tiě huán huá tī", "图泥铁环|tú ní tiě huán"]
   ],
   [

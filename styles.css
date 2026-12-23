@@ -316,7 +316,6 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
   gap: 7px;
-  margin-top: 6px;
 }
 .answer-characters fieldset {
   min-width: 0;
@@ -345,7 +344,6 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   font-size: 13px;
   cursor: pointer;
 }
-.answer-pinyin { margin-inline-start: 8px; color: var(--muted); }
 .answer-list input { width: 17px; height: 17px; accent-color: var(--green); }
 #correction-title { margin: 0 0 6px; }
 
