@@ -1,14 +1,6 @@
 "use strict";
 
 const pinyinGuideLines = [8, 34, 60, 86];
-const pinyinTemplateLines = [12, 40, 76, 96];
-
-function toPinyinTemplateY(y) {
-  const next = pinyinGuideLines.findIndex(line => y <= line);
-  const index = next < 0 ? pinyinGuideLines.length - 2 : Math.max(0, next - 1);
-  const fraction = (y - pinyinGuideLines[index]) / (pinyinGuideLines[index + 1] - pinyinGuideLines[index]);
-  return pinyinTemplateLines[index] + fraction * (pinyinTemplateLines[index + 1] - pinyinTemplateLines[index]);
-}
 
 function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
   panel.innerHTML = `
@@ -38,7 +30,6 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
   const check = panel.querySelector(".handwriting-check");
   const count = [...word.pinyin.normalize("NFC")].length;
   pinyin.style.setProperty("--letters", count);
-  const cells = Array.from({ length: count }, () => []);
   const ink = [];
   const strokeData = typeof workshopStrokes !== "undefined" && workshopStrokes[word.text];
   let writer;
@@ -85,6 +76,7 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
       showOutline: false,
       strokeColor: "#215342",
       drawingColor: "#215342",
+      drawingWidth: 6,
       charDataLoader: (_character, loaded) => loaded(strokeData)
     });
     startHanzi();
@@ -95,8 +87,9 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
   }
 
   const svgNS = "http://www.w3.org/2000/svg";
-  const { width, height } = pinyinHandwriting;
-  for (const [index, strokes] of cells.entries()) {
+  const width = 64;
+  const height = 100;
+  for (let index = 0; index < count; index++) {
     const surface = document.createElementNS(svgNS, "svg");
     surface.classList.add("handwriting-cell");
     surface.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -146,8 +139,7 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
     surface.addEventListener("pointerup", event => {
       if (event.pointerId !== pointer) return;
       recordPoint(event);
-      strokes.push(points);
-      ink.push({ line, strokes });
+      ink.push(line);
       pointer = undefined;
       updateControls();
     });
@@ -165,25 +157,18 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
   }
 
   undo.addEventListener("click", () => {
-    const last = ink.pop();
-    last.line.remove();
-    last.strokes.pop();
+    ink.pop().remove();
     updateControls();
   });
   reset.addEventListener("click", () => {
-    for (const { line } of ink) line.remove();
+    for (const line of ink) line.remove();
     ink.length = 0;
-    for (const strokes of cells) strokes.length = 0;
     updateControls();
   });
   panel.querySelector(".handwriting-cancel").addEventListener("click", onCancel);
   check.addEventListener("click", () => {
     onCheck({
       hanzi: hanziMatch ? "match" : hanziEntered ? "uncertain" : "empty",
-      pinyin: pinyinHandwriting.check(
-        cells.map(strokes => strokes.map(stroke => stroke.map(([x, y]) => [x, toPinyinTemplateY(y)]))),
-        word.pinyin
-      ),
       pinyinDrawing: ink.length ? pinyin.cloneNode(true) : undefined
     });
   });

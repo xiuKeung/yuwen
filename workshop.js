@@ -203,7 +203,7 @@ function renderWorkshopWriting(words) {
     stopHandwriting?.();
   }, { once: true });
 
-  function showWord(index) {
+  function showWord(index, screenHandwriting = false) {
     stopReading();
     stopDemo();
     stopHandwriting?.();
@@ -257,6 +257,8 @@ function renderWorkshopWriting(words) {
     const cover = body.querySelector("#workshop-cover");
     const controls = body.querySelector(".workshop-writing-controls");
     const marks = body.querySelector(".workshop-mark");
+    const checks = marks.querySelectorAll("input");
+    const hanziCheck = marks.querySelector('input[value="汉字"]').closest("label");
     const handwritingResult = marks.querySelector(".handwriting-result");
     const handwritingReview = marks.querySelector(".handwriting-review");
     const previous = body.querySelector("#workshop-previous");
@@ -298,24 +300,21 @@ function renderWorkshopWriting(words) {
     function showStage() {
       heading.textContent = result.checking ? "对照范字和拼音" : "在纸上写下汉字和拼音";
       marks.querySelector("legend").textContent = result.handwriting
-        ? "核对手写结果，有错就勾选"
+        ? "对照范例检查拼音"
         : "核对纸上的字和拼音，有错就勾选";
+      hanziCheck.hidden = Boolean(result.handwriting);
       handwritingResult.hidden = !result.handwriting;
       if (result.handwriting) {
-        const { hanzi, pinyin, pinyinDrawing } = result.handwriting;
-        const hanziText = hanzi === "match" ? "汉字笔顺核对通过。" :
+        const { hanzi, pinyinDrawing } = result.handwriting;
+        handwritingResult.textContent = hanzi === "match" ? "汉字笔顺核对通过。" :
           hanzi === "empty" ? "没有检测到汉字笔迹。" : "汉字笔顺还没有全部匹配，请对照范字。";
-        const pinyinText = pinyin.status === "empty" ? "没有检测到拼音笔迹。" :
-          pinyin.status === "match" ? `拼音识别为「${pinyin.text}」，与范例一致。` :
-            pinyin.status === "different" ? `拼音识别为「${pinyin.text}」，请核对字母和声调。` :
-              `拼音暂不能确认（${pinyin.text}），请自己对照。`;
-        handwritingResult.textContent = `${hanziText}${pinyinText}`;
         handwritingReview.replaceChildren();
         if (pinyinDrawing) handwritingReview.append(pinyinDrawing);
         handwritingReview.hidden = !pinyinDrawing;
       }
       controls.hidden = result.checking;
       marks.hidden = !result.checking;
+      for (const checkbox of checks) checkbox.checked = result.kinds.has(checkbox.value);
       next.hidden = !result.checking;
       heading.focus();
     }
@@ -331,7 +330,12 @@ function renderWorkshopWriting(words) {
       previous.hidden = index === 0;
       showStage();
     }
-    handwrite.addEventListener("click", () => {
+    function advance(stayInHandwriting) {
+      if (index + 1 < words.length) showWord(index + 1, stayInHandwriting);
+      else showResult();
+    }
+
+    function startHandwriting() {
       stopReading();
       writer?.showCharacter({ duration: 0 });
       model.classList.remove("covered");
@@ -345,11 +349,13 @@ function renderWorkshopWriting(words) {
       stopHandwriting = mountWorkshopHandwriting(handwriting, word, assessment => {
         result.handwriting = assessment;
         result.checking = true;
+        result.kinds.delete("汉字");
         leaveHandwriting();
         queueReading();
       }, leaveHandwriting);
       heading.focus();
-    });
+    }
+    handwrite.addEventListener("click", startHandwriting);
 
     cover.addEventListener("click", () => {
       const covered = model.classList.toggle("covered");
@@ -374,19 +380,16 @@ function renderWorkshopWriting(words) {
       if (wasCovered) queueReading();
       showStage();
     });
-    for (const checkbox of marks.querySelectorAll("input")) {
-      checkbox.checked = result.kinds.has(checkbox.value);
+    for (const checkbox of checks) {
       checkbox.addEventListener("change", () => {
         if (checkbox.checked) result.kinds.add(checkbox.value);
         else result.kinds.delete(checkbox.value);
       });
     }
     previous.addEventListener("click", () => showWord(index - 1));
-    next.addEventListener("click", () => {
-      if (index + 1 < words.length) showWord(index + 1);
-      else showResult();
-    });
-    showStage();
+    next.addEventListener("click", () => advance(Boolean(result.handwriting)));
+    if (screenHandwriting) startHandwriting();
+    else showStage();
     queueReading();
   }
 
@@ -398,10 +401,11 @@ function renderWorkshopWriting(words) {
       return kinds.length ? [{ text: word.text, pinyin: word.pinyin, kinds }] : [];
     });
     const counts = ["汉字", "拼音"].map(kind => results.filter(result => result.kinds.has(kind)).length);
+    const hanziSummary = results.some(result => !result.handwriting) ? `汉字写错 ${counts[0]} 个 · ` : "";
     body.innerHTML = `
       <div class="workshop-round">
         <h3>写字练习完成</h3>
-        <p>汉字写错 ${counts[0]} 个 · 拼音写错 ${counts[1]} 个</p>
+        <p>${hanziSummary}拼音写错 ${counts[1]} 个</p>
         <ul class="workshop-mistakes" hidden></ul>
         <button type="button" class="secondary" id="workshop-check-again">返回订正</button>
       </div>`;

@@ -530,7 +530,7 @@ html:has(#station[open]) { overscroll-behavior-x: none; }
 .handwriting-cell { flex: 1 1 0; min-width: 0; height: 92px; cursor: crosshair; }
 .handwriting-guide { stroke: #c7928e; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
 .handwriting-position { fill: #9a716c; pointer-events: none; }
-.handwriting-ink { fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.handwriting-ink { fill: none; stroke: var(--green); stroke-width: 5; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .handwriting-review { pointer-events: none; }
 .workshop-round .workshop-mark { margin-bottom: 12px; }
 .workshop-mark label {
