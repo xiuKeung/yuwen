@@ -1,13 +1,12 @@
 "use strict";
 
 const cachePrefix = `zizidao:${self.registration.scope}:`;
-const cacheName = `${cachePrefix}v23`;
+const cacheName = `${cachePrefix}v29`;
 const assetUrls = [
   "./index.html",
   "./styles.css",
   "./app.js",
   "./calendar.js",
-  "./homework.js",
   "./textbook.js",
   "./exercises.js",
   "./vendor/pinyin-pro-3.29.5.js",
@@ -37,6 +36,7 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   url.search = "";
+  url.hash = "";
   const assetUrl = request.mode === "navigate" && url.href === self.registration.scope
     ? homeUrl : url.href;
   if (!assetUrls.includes(assetUrl)) return;

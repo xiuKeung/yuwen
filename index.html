@@ -11,7 +11,6 @@
   <link rel="apple-touch-icon" href="icons/zizidao-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
-  <script defer src="homework.js"></script>
   <script defer src="textbook.js"></script>
   <script defer src="exercises.js"></script>
   <script defer src="vendor/pinyin-pro-3.29.5.js"></script>
@@ -24,12 +23,7 @@
 <body>
   <header class="topbar">
     <div class="shell head">
-      <a class="brand" href="#map" aria-label="字字岛，返回地图"><img class="logo" src="icons/zizidao-192.png" alt=""><span>字字岛</span></a>
-      <nav aria-label="主导航">
-        <a href="#map" data-view="map">闯关地图</a>
-        <a href="#calendar" data-view="calendar">学习记录</a>
-        <a href="#archive" data-view="archive">作业原文</a>
-      </nav>
+      <a class="brand" href="#map" aria-label="字字岛，返回单元闯关"><img class="logo" src="icons/zizidao-192.png" alt=""><span>字字岛</span></a>
       <div class="head-tools">
         <div class="balance" aria-label="获得的星星"><span aria-hidden="true">★</span> <strong id="star-count">0</strong> 星</div>
         <button id="install-app" class="install-app" type="button" aria-label="添加到主屏幕" title="添加到主屏幕" hidden>
@@ -45,9 +39,8 @@
     <section id="map-view">
       <div class="hero">
         <div class="hero-copy">
-          <p class="hero-grade" id="hero-grade">二年级上册</p>
           <h1>语文探险地图</h1>
-          <p class="hero-description" id="hero-description">先选单元，再进入听写或多音字关卡。</p>
+          <p class="hero-description" id="hero-description">今天想练听写，还是挑战多音字？</p>
         </div>
         <div class="hero-art" aria-hidden="true">
           <span class="orbit orbit-outer"></span><span class="orbit orbit-inner"></span>
@@ -57,26 +50,31 @@
         </div>
       </div>
 
-      <div id="course-practice">
-        <fieldset id="practice-unit" class="unit-picker" aria-label="练习单元">
-          <div class="unit-options" id="unit-options"></div>
-        </fieldset>
+      <fieldset id="practice-unit" class="unit-picker" aria-label="练习单元">
+        <div class="unit-options" id="unit-options"></div>
+      </fieldset>
 
-        <section class="missions" aria-labelledby="missions-title">
+      <section class="missions" aria-labelledby="missions-title">
+        <div class="section-heading">
           <h2 id="missions-title">第一单元关卡</h2>
+          <a class="section-link" href="#calendar">学习记录</a>
+        </div>
+        <div id="course-practice">
           <div class="cards" id="cards"></div>
           <details id="textbook" class="textbook" open hidden>
             <summary>查看本单元课本字词</summary>
             <div id="textbook-lessons"></div>
           </details>
-        </section>
-      </div>
-      <p id="practice-unavailable" class="course-empty" role="status" hidden></p>
-
+        </div>
+        <p id="practice-unavailable" class="course-empty" role="status" hidden></p>
+      </section>
     </section>
 
     <section id="calendar-view" class="calendar" hidden aria-labelledby="calendar-title">
-      <h1 id="calendar-title">学习记录</h1>
+      <div class="section-heading">
+        <h1 id="calendar-title">学习记录</h1>
+        <a class="section-link" href="#map">返回关卡</a>
+      </div>
       <div class="calendar-layout">
         <section class="calendar-panel" aria-labelledby="calendar-month">
           <div class="calendar-toolbar">
@@ -93,26 +91,6 @@
           <div id="calendar-records"></div>
         </section>
       </div>
-    </section>
-
-    <section id="archive-view" class="archive" hidden>
-      <div class="archive-heading">
-        <h1>作业原文</h1>
-        <a id="course-archive-link" class="archive-link" href="https://docs.qq.com/aio/DT2xqWUZOd0dObmNq" target="_blank" rel="noopener noreferrer">在腾讯文档打开 <span aria-hidden="true">↗</span></a>
-      </div>
-      <div id="course-archive">
-        <details class="archive-original">
-          <summary>腾讯文档原文</summary>
-          <div id="archive-original-content"></div>
-        </details>
-        <div class="archive-filter">
-          <label for="archive-date">作业日期</label>
-          <select id="archive-date"><option value="all">显示全部日期</option></select>
-        </div>
-        <p class="archive-note">从已导入的作业备份中筛选，仅显示语文。</p>
-        <div id="archive-results" class="archive-results"></div>
-      </div>
-      <p id="archive-unavailable" class="course-empty" role="status" hidden></p>
     </section>
   </main>
 

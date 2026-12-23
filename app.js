@@ -43,6 +43,11 @@ function currentUnit() {
   return practiceUnits[selectedUnitId()];
 }
 
+function renderMissionsTitle() {
+  document.querySelector("#missions-title").textContent =
+    courseSelect.value === availableCourse ? `${currentUnit().name}关卡` : "单元关卡";
+}
+
 function completionKey(station) {
   return `${selectedUnitId()}:${station.id}`;
 }
@@ -65,7 +70,7 @@ function savePracticeSelection(key, value) {
 
 function renderMap() {
   document.querySelector("#star-count").textContent = completed.size;
-  document.querySelector("#missions-title").textContent = `${currentUnit().name}关卡`;
+  renderMissionsTitle();
 
   cardList.replaceChildren(...stations.map(station => {
     const card = document.createElement("button");
@@ -858,59 +863,6 @@ dialog.addEventListener("close", () => {
   cardList.children[stations.indexOf(activeStation)].focus();
 });
 
-const archiveDate = document.querySelector("#archive-date");
-const archiveDates = Object.keys(window.homeworkArchive).sort().reverse();
-const formatArchiveDate = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric", month: "long", day: "numeric", weekday: "short", timeZone: "UTC"
-});
-for (const date of archiveDates) {
-  archiveDate.add(new Option(formatArchiveDate.format(new Date(date)), date));
-}
-archiveDate.value = archiveDates[0] || "all";
-
-function renderArchiveTask(task) {
-  const item = document.createElement("li");
-  if (typeof task === "string") {
-    item.textContent = task;
-    return item;
-  }
-  item.textContent = task.text;
-  const children = document.createElement("ul");
-  children.append(...task.children.map(renderArchiveTask));
-  item.append(children);
-  return item;
-}
-
-function renderArchive() {
-  const dates = archiveDate.value === "all" ? archiveDates : [archiveDate.value];
-  const results = document.querySelector("#archive-results");
-  results.replaceChildren(...dates.map(date => {
-    const group = document.createElement("section");
-    const heading = document.createElement("h2");
-    const tasks = document.createElement("ul");
-    group.className = "archive-day";
-    group.dataset.date = date;
-    heading.textContent = formatArchiveDate.format(new Date(date));
-    tasks.append(...window.homeworkArchive[date].map(renderArchiveTask));
-    group.append(heading, tasks);
-    return group;
-  }));
-}
-archiveDate.addEventListener("change", renderArchive);
-
-function loadArchiveOriginal(visible) {
-  const container = document.querySelector("#archive-original-content");
-  container.replaceChildren();
-  if (!visible) return;
-  const url = new URL(document.querySelector("#course-archive-link").href);
-  url.searchParams.set("_zizidao", Date.now().toString());
-  const frame = document.createElement("iframe");
-  frame.className = "archive-original-frame";
-  frame.title = "腾讯文档原文";
-  frame.src = url.href;
-  container.append(frame);
-}
-
 for (const [index, number] of [..."一二三四五六"].entries()) {
   const group = document.createElement("optgroup");
   group.label = `${number}年级`;
@@ -924,44 +876,26 @@ courseSelect.value = availableCourse;
 
 function renderView() {
   if (dialog.open) return;
-  const view = location.hash === "#archive" ? "archive" : location.hash === "#calendar" ? "calendar" : "map";
+  const view = location.hash === "#calendar" ? "calendar" : "map";
   const hasContent = courseSelect.value === availableCourse;
   const courseLabel = courseSelect.selectedOptions[0].text;
   document.querySelector("#map-view").hidden = view !== "map";
-  document.querySelector("#archive-view").hidden = view !== "archive";
   document.querySelector("#calendar-view").hidden = view !== "calendar";
-  document.querySelector("#hero-grade").textContent = courseLabel;
   document.querySelector("#hero-description").hidden = !hasContent;
+  unitSelect.hidden = !hasContent;
   document.querySelector("#course-practice").hidden = !hasContent;
-  document.querySelector("#course-archive").hidden = !hasContent;
-  document.querySelector("#course-archive-link").hidden = !hasContent;
   const practiceUnavailable = document.querySelector("#practice-unavailable");
-  const archiveUnavailable = document.querySelector("#archive-unavailable");
   practiceUnavailable.hidden = hasContent;
-  archiveUnavailable.hidden = hasContent;
   if (!hasContent) {
     practiceUnavailable.textContent = `${courseLabel}暂无练习题库。`;
-    archiveUnavailable.textContent = `${courseLabel}暂无作业备份。`;
   }
   if (view === "map" && hasContent) revealUnit(unitSelect.querySelector(":checked").closest(".unit-option"), "instant");
-  const showArchive = view === "archive" && hasContent;
-  if (showArchive) renderArchive();
-  loadArchiveOriginal(showArchive);
   if (view === "calendar") practiceCalendar.render();
-  for (const link of document.querySelectorAll("[data-view]")) {
-    if (link.dataset.view === view) {
-      link.setAttribute("aria-current", "page");
-    } else {
-      link.removeAttribute("aria-current");
-    }
-  }
 }
 
-document.querySelector('[data-view="archive"]').addEventListener("click", () => {
-  if (location.hash === "#archive" && courseSelect.value === availableCourse) loadArchiveOriginal(true);
-});
 courseSelect.addEventListener("change", () => {
   pinyinPlayback.stop();
+  renderMissionsTitle();
   renderView();
 });
 window.addEventListener("hashchange", renderView);
