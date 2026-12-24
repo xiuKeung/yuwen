@@ -133,7 +133,7 @@ function renderWorkshopRecognition(questions, listening) {
       speak.className = "secondary";
       speak.type = "button";
       speak.textContent = word === entry.text ? "听读音" : "听例词";
-      speak.addEventListener("click", () => read(audio));
+      speak.addEventListener("click", () => read({ text: word, pinyin: audio }));
       prompt.append(speak);
     } else {
       title.textContent = word === entry.text ? "选出这个字的拼音" : "选出加粗字在词里的拼音";
@@ -181,7 +181,7 @@ function renderWorkshopRecognition(questions, listening) {
     }
 
     title.focus();
-    if (listening) read(audio);
+    if (listening) read({ text: word, pinyin: audio });
   }
 
   function showResult() {
@@ -283,12 +283,12 @@ function renderWorkshopWriting(words) {
     previous.hidden = index === 0;
     function queueReading() {
       autoRead = window.setTimeout(() => {
-        if (model.isConnected && dialog.open) read(word.pinyin);
+        if (model.isConnected && dialog.open) read(word);
       }, 200);
     }
     listen.addEventListener("click", () => {
       window.clearTimeout(autoRead);
-      read(word.pinyin);
+      read(word);
     });
     const strokeData = globalThis.HanziWriter && typeof workshopStrokes !== "undefined" && workshopStrokes[word.text];
     demo.hidden = !strokeData;

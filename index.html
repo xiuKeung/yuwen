@@ -7,10 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="字字岛">
   <title>字字岛 · 二年级语文探险</title>
-  <link rel="icon" href="icons/zizidao-192.png" type="image/png">
+  <link rel="icon" href="icons/zizidao-v2-any-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/zizidao-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/shtooka-words/index.js"></script>
   <script defer src="resources.js"></script>
   <script defer src="textbook.js"></script>
   <script defer src="dictionary.js"></script>
@@ -25,7 +26,7 @@
 <body>
   <header class="topbar">
     <div class="shell head">
-      <a class="brand" href="#map" aria-label="字字岛，返回单元闯关"><img class="logo" src="icons/zizidao-192.png" alt=""><span>字字岛</span></a>
+      <a class="brand" href="#map" aria-label="字字岛，返回单元闯关"><img class="logo" src="icons/zizidao-v2-any-192.png" alt=""><span>字字岛</span></a>
       <div class="head-tools">
         <div class="balance" aria-label="获得的星星"><span aria-hidden="true">★</span> <strong id="star-count">0</strong> 星</div>
         <button id="install-app" class="install-app" type="button" aria-label="添加到主屏幕" title="添加到主屏幕" hidden>
@@ -65,13 +66,32 @@
         </div>
         <div id="course-practice">
           <div class="cards" id="cards"></div>
-          <details id="textbook" class="textbook" open hidden>
-            <summary>查看本单元课本字词</summary>
-            <div id="textbook-lessons"></div>
-          </details>
+          <div class="textbook-directory">
+            <details id="textbook" class="textbook" open hidden>
+              <summary>查看本单元课本字词</summary>
+              <div id="textbook-lessons"></div>
+            </details>
+            <a id="open-book" class="section-link" href="#book">查看全册</a>
+          </div>
         </div>
         <p id="practice-unavailable" class="course-empty" role="status" hidden></p>
       </section>
+    </section>
+
+    <section id="book-view" hidden aria-labelledby="book-title">
+      <div class="section-heading">
+        <h1 id="book-title" tabindex="-1">全册课本字词</h1>
+        <a class="section-link" href="#map">返回单元</a>
+      </div>
+      <div id="book-search-tools" role="search">
+        <label class="sr-only" for="book-search">搜索全册字词</label>
+        <input id="book-search" type="search" placeholder="搜索汉字、词语或拼音" autocomplete="off" enterkeyhint="search">
+        <button id="book-search-clear" type="button" class="section-link" hidden>清空</button>
+      </div>
+      <p id="book-search-status" role="status"></p>
+      <div id="book-navigation" class="book-navigation" role="group" aria-label="跳到分类"></div>
+      <p id="book-feedback" class="feedback" role="status"></p>
+      <div id="book-sections"></div>
     </section>
 
     <section id="calendar-view" class="calendar" hidden aria-labelledby="calendar-title">

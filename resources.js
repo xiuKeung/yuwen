@@ -1,27 +1,24 @@
 "use strict";
 
 const practiceAssets = {
-  words: "vendor/mandarin-words.js",
-  audio: "vendor/pinyin-index.js",
+  audio: "vendor/pinyin-hg/pinyin-index.js",
   pinyin: "vendor/pinyin-pro-3.29.5.js",
   writer: "vendor/hanzi-writer.min.js",
   strokes: "vendor/workshop-strokes.js"
 };
 
 const pinyinBlockFiles = Array.from({ length: 21 }, (_, index) =>
-  `vendor/pinyin-blocks/${String(index + 1).padStart(2, "0")}.js`
+  `vendor/pinyin-hg/pinyin-blocks/${String(index + 1).padStart(2, "0")}.js`
 );
 
 const offlineFiles = [
   "index.html", "styles.css", "resources.js", "app.js", "workshop.js", "workshop-handwriting.js",
   "calendar.js", "textbook.js", "dictionary.js", "exercises.js", "pronunciation.js",
-  "install.js", "manifest.webmanifest", "icons/zizidao-180.png", "icons/zizidao-192.png",
-  "icons/zizidao-512.png", ...Object.values(practiceAssets), ...pinyinBlockFiles
+  "install.js", "manifest.webmanifest", "icons/zizidao-180.png",
+  "icons/zizidao-v2-any-192.png", "icons/zizidao-v2-any-512.png",
+  "icons/zizidao-v2-maskable-192.png", "icons/zizidao-v2-maskable-512.png", "vendor/pinyin-audio-LICENSE.txt", "vendor/shtooka-words/index.js", "vendor/shtooka-words/sources.json",
+  ...Object.values(practiceAssets), ...pinyinBlockFiles, ...Object.values(shtookaWordFiles)
 ];
-
-function offlineCacheName(scope) {
-  return `zizidao:${scope}:v63`;
-}
 
 const pendingScripts = new Map();
 function loadPracticeAsset(key) {

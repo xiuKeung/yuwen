@@ -20,6 +20,7 @@ const pinyinPlayback = (() => {
 
   function codes(pinyin) {
     return (pinyin || "").trim().toLowerCase()
+      .replace(/([0-5])r(?=$|[\s'’·，、])/gu, "r$1")
       .split(/[\s'’·，、]+|(?<=[0-5])(?=\p{L})/u)
       .map(syllableCode);
   }
@@ -53,40 +54,57 @@ const pinyinPlayback = (() => {
     playing = [];
   }
 
-  async function play(pinyin, onEnd) {
+  async function clipsFor(pinyin, text = "") {
+    const syllables = codes(pinyin).flatMap(code => {
+      // Read an erhua suffix as a separate er2 for every textbook (nar3 → na3, er2).
+      // Standalone er (儿、耳、二…) is already one complete syllable.
+      const erhua = !/^er[1-5]$/.test(code) && /^([a-z]+)r([1-5])$/.exec(code);
+      return erhua ? [erhua[1] + erhua[2], "er2"] : [code];
+    });
+    const phrase = syllables.join(" ");
+    const key = text + "|" + phrase;
+    const wordFile = shtookaWordFiles[key];
+    if (wordFile) {
+      await loadPracticeScript(wordFile);
+      const buffer = await decodeBlock(key, shtookaWordAudio[key]);
+      return [{ buffer, offset: 0, duration: buffer.duration }];
+    }
+
+    await loadPracticeAsset("audio");
+    const clips = syllables.map(code => pinyinAudioBank.index[code]);
+    if (clips.some(clip => !clip)) throw new Error("missing-pinyin");
+    const blocks = new Set(clips.map(([block]) => block));
+    await Promise.all([...blocks].map(block => loadPracticeScript(pinyinBlockFiles[block])));
+    return Promise.all(clips.map(async ([block, start, length]) => ({
+      buffer: await decodeBlock(block, pinyinAudioBank.blocks[block]),
+      offset: start / pinyinAudioBank.sampleRate,
+      duration: length / pinyinAudioBank.sampleRate
+    })));
+  }
+
+  async function play(pinyin, onEnd, text) {
     stop();
     const request = generation;
-    const syllables = codes(pinyin);
-    const phrase = syllables.join(" ");
-    const wholeWord = phrase === "wan3 shang4" || phrase === "wu2 shu4";
-    await Promise.all([prepare(), loadPracticeAsset(wholeWord ? "words" : "audio")]);
+    await prepare();
     if (request !== generation) return;
-    const audio = wholeWord ? [[phrase, 0]] : syllables.map(code => pinyinAudioBank.index[code]);
-    if (audio.some(clip => !clip)) throw new Error("missing-pinyin");
-    if (!wholeWord) {
-      const blocks = new Set(audio.map(([block]) => block));
-      await Promise.all([...blocks].map(block => loadPracticeScript(pinyinBlockFiles[block])));
-      if (request !== generation) return;
-    }
-    const decoded = await Promise.all(audio.map(([block]) =>
-      decodeBlock(block, wholeWord ? mandarinWords[phrase] : pinyinAudioBank.blocks[block])));
+    // A writing cue contains the example word followed by a separate position instruction.
+    const parts = pinyin.split("，");
+    const clips = (await Promise.all(parts.map((part, index) => clipsFor(part, index === 0 ? text : "")))).flat();
     if (request !== generation) return;
 
-    const rate = wholeWord ? decoded[0].sampleRate : pinyinAudioBank.sampleRate;
     let startTime = context.currentTime + 0.035;
-    audio.forEach(([, offset, length], index) => {
+    clips.forEach(({ buffer, offset, duration }, index) => {
       const source = context.createBufferSource();
-      source.buffer = decoded[index];
+      source.buffer = buffer;
       source.connect(context.destination);
       source.onended = () => {
         source.disconnect();
         if (request !== generation) return;
         playing = playing.filter(node => node !== source);
-        if (index === audio.length - 1) onEnd?.();
+        if (index === clips.length - 1) onEnd?.();
       };
-      const duration = wholeWord ? source.buffer.duration : length / rate;
-      source.start(startTime, offset / rate, duration);
-      startTime += duration + 0.025;
+      source.start(startTime, offset, duration);
+      startTime += duration + 0.030;
       playing.push(source);
     });
   }

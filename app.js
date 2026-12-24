@@ -4,7 +4,7 @@ const stations = [
   { id: "copy", name: "生字工坊", type: "生字", icon: "写", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
   { id: "dictation", name: "听写山洞", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
   { id: "review", name: "多音字桥", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
-  { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首、数笔画、查汉字" }
+  { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" }
 ];
 
 const storageKey = "zizidao.unit-practice.v1";
@@ -138,10 +138,13 @@ function lessonWords(unitId, lesson) {
   ];
 }
 
-function renderTextbookRows(container, lessons, key, unitId, read, removeWord) {
+function renderTextbookRows(container, lessons, key, unitId, read, removeWord, matches) {
   container.replaceChildren();
+  let countShown = 0;
   for (const lesson of lessons) {
-    const vocabulary = key === "words" ? lessonWords(unitId, lesson) : lesson[key];
+    const all = key === "words" ? lessonWords(unitId, lesson) : lesson[key];
+    const vocabulary = matches ? all.filter(matches) : all;
+    countShown += vocabulary.length;
     if (!vocabulary.length) continue;
     const label = document.createElement("p");
     label.className = "lesson-label";
@@ -169,9 +172,9 @@ function renderTextbookRows(container, lessons, key, unitId, read, removeWord) {
         note.textContent = "补充";
         button.append(note);
       }
-      button.addEventListener("click", () => read(entry.pinyin));
+      button.addEventListener("click", () => read(entry));
       item.append(button);
-      if (entry.manual) {
+      if (entry.manual && removeWord) {
         const remove = document.createElement("button");
         item.classList.add("manual-word");
         remove.type = "button";
@@ -199,6 +202,7 @@ function renderTextbookRows(container, lessons, key, unitId, read, removeWord) {
     }
     container.append(label, entries);
   }
+  return countShown;
 }
 
 function vocabularyForm(unitId, lessons, onSave) {
@@ -217,6 +221,7 @@ function vocabularyForm(unitId, lessons, onSave) {
   const wordInput = form.elements.namedItem("word");
   const pinyinInput = form.elements.namedItem("pinyin");
   const feedback = form.querySelector(".feedback");
+  let successTimer;
   const readWordInput = () => wordInput.value.trim().normalize("NFC");
   const isChineseWord = text => /^\p{Script=Han}+$/u.test(text);
   async function suggestPinyin(text) {
@@ -232,11 +237,12 @@ function vocabularyForm(unitId, lessons, onSave) {
   }
   async function autofillPinyin() {
     const text = readWordInput();
+    clearTimeout(successTimer);
+    feedback.textContent = "";
     pinyinInput.value = "";
     const suggestion = await suggestPinyin(text);
     if (readWordInput() !== text || pinyinInput.value) return;
     pinyinInput.value = suggestion;
-    feedback.textContent = "";
   }
   wordInput.addEventListener("input", event => {
     if (!event.isComposing) autofillPinyin();
@@ -245,6 +251,7 @@ function vocabularyForm(unitId, lessons, onSave) {
   for (const lesson of lessons) lessonSelect.add(new Option(lessonLabel(lesson), lesson.id));
   form.addEventListener("submit", async event => {
     event.preventDefault();
+    clearTimeout(successTimer);
     const lesson = lessons.find(item => item.id === lessonSelect.value);
     const text = readWordInput();
     if (!isChineseWord(text)) {
@@ -273,10 +280,17 @@ function vocabularyForm(unitId, lessons, onSave) {
     pinyinInput.value = "";
     onSave();
     feedback.textContent = `「${text}」已加入${lessonLabel(lesson)}的词语听写。`;
+    successTimer = setTimeout(() => { feedback.textContent = ""; }, 3000);
     wordInput.focus();
   });
   return form;
 }
+
+const textbookCategories = [
+  ["recognition", "识字表", "认字、读音"],
+  ["writing", "写字表", "写字、写拼音"],
+  ["words", "词语表", "写词语、写拼音"]
+];
 
 function renderTextbook() {
   const unitId = selectedUnitId();
@@ -309,7 +323,7 @@ function renderTextbook() {
     return true;
   }
 
-  for (const [key, title, description] of [["recognition", "识字表", "认字、读音"], ["writing", "写字表", "写字、写拼音"], ["words", "词语表", "写词语、写拼音"]]) {
+  for (const [key, title, description] of textbookCategories) {
     const list = document.createElement("details");
     const heading = document.createElement("summary");
     const name = document.createElement("strong");
@@ -325,6 +339,87 @@ function renderTextbook() {
     list.append(rows);
     content.append(list);
   }
+}
+
+function bookSearchMatcher(query) {
+  // Keep ü distinct from u; accept v on keyboards without ü.
+  const accented = /[\u0300\u0301\u0304\u030c]/u.test(query.normalize("NFD"));
+  const normalize = value => {
+    let result = value.toLowerCase().replaceAll("v", "ü").normalize("NFD");
+    if (!accented) result = result.replace(/[\u0300\u0301\u0304\u030c]/gu, "");
+    return result.normalize("NFC").replace(/[\s'’]+/gu, "");
+  };
+  const pinyin = normalize(query);
+  return entry => entry.text.includes(query) || (pinyin.length > 0 && normalize(entry.pinyin).includes(pinyin));
+}
+
+const bookSearch = document.querySelector("#book-search");
+bookSearch.addEventListener("compositionend", () => {
+  bookSearch.dispatchEvent(new Event("input"));
+});
+
+function renderBook(hasContent, courseLabel) {
+  const page = document.querySelector("#book-view");
+  const navigation = document.querySelector("#book-navigation");
+  const sections = document.querySelector("#book-sections");
+  const feedback = document.querySelector("#book-feedback");
+  document.querySelector("#book-title").textContent = `${courseLabel} · 全册字词`;
+  navigation.replaceChildren();
+  navigation.hidden = !hasContent;
+  sections.replaceChildren();
+  feedback.textContent = hasContent ? "" : `${courseLabel}暂无课本字词。`;
+  const clear = document.querySelector("#book-search-clear");
+  const status = document.querySelector("#book-search-status");
+  document.querySelector("#book-search-tools").hidden = !hasContent;
+  status.textContent = "";
+  if (!hasContent) return;
+
+  const read = createWordReader(feedback, () => !page.hidden);
+  function showResults() {
+    const query = bookSearch.value.trim();
+    const matches = query ? bookSearchMatcher(query) : undefined;
+    let total = 0;
+    sections.replaceChildren();
+    navigation.replaceChildren();
+    clear.hidden = !bookSearch.value;
+    for (const [key, title] of textbookCategories) {
+      const section = document.createElement("section");
+      const heading = document.createElement("h2");
+      heading.textContent = title;
+      heading.tabIndex = -1;
+      section.append(heading);
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "section-link";
+      jump.textContent = title;
+      jump.addEventListener("click", () => {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "start" });
+      });
+
+      for (const [unitId, unit] of Object.entries(practiceUnits)) {
+        const rows = document.createElement("div");
+        total += renderTextbookRows(rows, unit.lessons, key, unitId, read, undefined, matches);
+        if (!rows.childElementCount) continue;
+        const unitName = document.createElement("h3");
+        unitName.textContent = unit.name;
+        section.append(unitName, rows);
+      }
+      if (section.childElementCount > 1) {
+        navigation.append(jump);
+        sections.append(section);
+      }
+    }
+    navigation.hidden = total === 0;
+    status.textContent = query ? (total ? `找到 ${total} 条匹配` : "没有找到匹配的字词。") : "";
+  }
+  bookSearch.oninput = event => { if (!event.isComposing) showResults(); };
+  clear.onclick = () => {
+    bookSearch.value = "";
+    showResults();
+    bookSearch.focus();
+  };
+  showResults();
 }
 
 function setFinishAvailable(available) {
@@ -477,14 +572,6 @@ function renderDictationSetup(unit) {
 }
 
 function writingPrompts(lesson) {
-  const readingCues = {
-    "哪:nǎ": ["哪里", "nǎ lǐ"], "那:nà": ["那里", "nà lǐ"], "发:fā": ["出发", "chū fā"], "处:chù": ["一处", "yī chù"],
-    "柏:bǎi": ["松柏", "sōng bǎi"], "吗:ma": ["好吗", "hǎo ma"], "啊:a": ["真好啊", "zhēn hǎo a"], "曲:qǔ": ["歌曲", "gē qǔ"],
-    "数:shǔ": ["数星星", "shǔ xīng xing"], "尽:jìn": ["尽头", "jìn tóu"], "钉:dìng": ["钉木板", "dìng mù bǎn"],
-    "呀:ya": ["快来呀", "kuài lái ya"], "答:dá": ["回答", "huí dá"], "种:zhòng": ["种花", "zhòng huā"], "吧:ba": ["走吧", "zǒu ba"],
-    "难:nán": ["难忘", "nán wàng"], "似:sì": ["相似", "xiāng sì"], "切:qiè": ["一切", "yī qiè"], "散:sàn": ["散步", "sàn bù"],
-    "得:de": ["跑得快", "pǎo de kuài"], "谁:shuí": ["谁来了", "shuí lái le"], "仔:zǐ": ["仔细", "zǐ xì"], "呢:ne": ["在哪儿呢", "zài nǎr ne"]
-  };
   return lesson.writing.map(entry => {
     const related = lesson.words.find(word => [...word.text].some((character, index) =>
       character === entry.text && word.pinyin.split(" ")[index] === entry.pinyin));
@@ -494,22 +581,22 @@ function writingPrompts(lesson) {
     const instruction = position === 0 ? "dì yī ge zì"
       : position === text.length - 1 ? "zuì hòu yī ge zì"
       : `dì ${["yī", "èr", "sān", "sì"][position]} ge zì`;
-    return { ...entry, spokenPinyin: `${pinyin} ， ${instruction}` };
+    return { ...entry, spokenText: text, spokenPinyin: `${pinyin} ， ${instruction}` };
   });
 }
 
 function createWordReader(feedback, isOpen = () => dialog.open) {
   let revision = 0;
-  return function read(pinyin, onEnd) {
+  return function read(entry, onEnd) {
     const current = ++revision;
     const isCurrent = () => current === revision && feedback.isConnected && isOpen();
     feedback.textContent = typeof pinyinAudioBank === "undefined" ? "正在加载读音…" : "";
-    pinyinPlayback.play(pinyin, () => {
+    pinyinPlayback.play(entry.spokenPinyin || entry.pinyin, () => {
       if (isCurrent()) {
         feedback.textContent = "";
         onEnd?.();
       }
-    }).catch(error => {
+    }, entry.spokenText || entry.text).catch(error => {
       if (isCurrent()) feedback.textContent = error.message === "missing-pinyin"
         ? "这项缺少可用的书面读音，请核对拼音。"
         : "没能播放书面读音，请再点一次听读。";
@@ -554,13 +641,13 @@ function renderDictationReview(words) {
     previous.disabled = index === 0;
     next.textContent = index === words.length - 1 ? "结束复习" : "下一个";
     autoRead = window.setTimeout(() => {
-      if (dialog.open && feedback.isConnected) read(words[index].spokenPinyin || words[index].pinyin);
+      if (dialog.open && feedback.isConnected) read(words[index]);
     }, 200);
   }
 
   speak.addEventListener("click", () => {
     window.clearTimeout(autoRead);
-    read(words[index].spokenPinyin || words[index].pinyin);
+    read(words[index]);
   });
   previous.addEventListener("click", () => {
     index -= 1;
@@ -609,7 +696,7 @@ function renderDictation(words, retry = false) {
 
   function readWord() {
     next.disabled = true;
-    read(words[index].spokenPinyin || words[index].pinyin, () => { next.disabled = false; });
+    read(words[index], () => { next.disabled = false; });
   }
 
   speak.addEventListener("click", readWord);
@@ -738,7 +825,7 @@ function renderPronunciationOverview(examples) {
       const example = document.createElement("span");
       example.textContent = word;
       button.append(reading, example);
-      button.addEventListener("click", () => read(wordPinyin));
+      button.addEventListener("click", () => read({ text: word, pinyin: wordPinyin }));
       item.append(button);
     }
     list.append(item);
@@ -943,7 +1030,10 @@ courseSelect.value = availableCourse;
 
 function renderView() {
   if (dialog.open) return;
-  const view = location.hash === "#calendar" ? "calendar" : "map";
+  const view = { "#calendar": "calendar", "#book": "book" }[location.hash] || "map";
+  const bookPage = document.querySelector("#book-view");
+  const leavingBook = !bookPage.hidden && view !== "book";
+  bookPage.hidden = view !== "book";
   const hasContent = courseSelect.value === availableCourse;
   const courseLabel = courseSelect.selectedOptions[0].text;
   document.querySelector("#map-view").hidden = view !== "map";
@@ -958,6 +1048,13 @@ function renderView() {
   }
   if (view === "map" && hasContent) revealUnit(unitSelect.querySelector(":checked").closest(".unit-option"), "instant");
   if (view === "calendar") practiceCalendar.render();
+  if (view === "book") {
+    renderBook(hasContent, courseLabel);
+    window.scrollTo(0, 0);
+    document.querySelector("#book-title").focus({ preventScroll: true });
+  } else if (leavingBook && view === "map" && hasContent) {
+    document.querySelector("#open-book").focus();
+  }
 }
 
 courseSelect.addEventListener("change", () => {
@@ -965,7 +1062,10 @@ courseSelect.addEventListener("change", () => {
   renderMissionsTitle();
   renderView();
 });
-window.addEventListener("hashchange", renderView);
+window.addEventListener("hashchange", () => {
+  pinyinPlayback.stop();
+  renderView();
+});
 for (const [index, lessons] of textbookUnits.entries()) {
   for (const lesson of lessons) extraLessonWords(index + 1, lesson);
 }

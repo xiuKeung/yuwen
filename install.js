@@ -64,50 +64,57 @@ if ("serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(l
   const download = document.querySelector("#download-offline");
   const status = document.querySelector("#offline-status");
   download.hidden = false;
+  let operation = 0;
   let registration;
-  async function inspect() {
-    registration ||= navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready)
-      .catch(error => { registration = undefined; throw error; });
-    const { scope } = await registration;
-    const cache = await caches.open(offlineCacheName(scope));
-    const files = offlineFiles.map(file => new URL(file, scope).href);
-    const stored = new Set((await cache.keys()).map(request => request.url));
-    return { scope, cache, files, missing: files.filter(url => !stored.has(url)) };
+  function ask(worker, type, progress) {
+    return new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      // A tab opened during migration may still have the older worker.
+      const timeout = type === "offline-status" && setTimeout(() => {
+        channel.port1.close();
+        reject(new Error("worker-unavailable"));
+      }, 30000);
+      channel.port1.onmessage = ({ data }) => {
+        if (data.type === "progress") {
+          progress(data);
+          return;
+        }
+        clearTimeout(timeout);
+        channel.port1.close();
+        if (data.type === "error") reject(new Error("offline-unavailable"));
+        else resolve(data);
+      };
+      worker.postMessage(type, [channel.port2]);
+    });
   }
-  function complete() {
+  async function sync(save = false) {
+    const current = ++operation;
     download.disabled = true;
-    download.textContent = "已可离线使用";
+    download.textContent = save ? "正在下载…" : "正在检查离线资源…";
     status.textContent = "";
-  }
-  inspect().then(({ missing }) => {
-    if (!missing.length) complete();
-  }).catch(() => {
-    status.textContent = "离线存储暂不可用，可继续在线练习。";
-  });
-
-  download.onclick = async () => {
-    download.disabled = true;
-    download.textContent = "正在下载…";
     try {
-      const { scope, cache, files, missing } = await inspect();
-      let count = files.length - missing.length;
-      for (const url of missing) {
-        const block = pinyinBlockFiles.findIndex(path => url.endsWith("/" + path));
+      registration ||= navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+        .then(() => navigator.serviceWorker.ready)
+        .catch(error => { registration = undefined; throw error; });
+      const { active } = await registration;
+      const { missing } = await ask(active, save ? "offline-download" : "offline-status", data => {
+        if (operation !== current) return;
+        const block = pinyinBlockFiles.indexOf(data.file);
         const label = block < 0 ? "" : ` · 朗读音频第 ${block + 1} / ${pinyinBlockFiles.length} 段`;
-        status.textContent = `已保存 ${count} / ${files.length}${label}`;
-        const response = await fetch(url, { cache: "no-cache", headers: { "X-Zizidao-Offline-Download": "1" } });
-        if (!response.ok) throw new Error("download-failed");
-        await cache.put(url, response);
-        count++;
-      }
-      complete();
-      const older = (await caches.keys()).filter(name =>
-        name.startsWith(`zizidao:${scope}:`) && name !== offlineCacheName(scope));
-      await Promise.all(older.map(name => caches.delete(name)));
+        status.textContent = `已保存 ${data.count} / ${data.total}${label}`;
+      });
+      if (operation !== current) return;
+      download.disabled = !missing;
+      download.textContent = missing ? "下载离线资源" : "已可离线使用";
+      status.textContent = missing ? `待下载 ${missing} 个文件` : "";
     } catch {
+      if (operation !== current) return;
       download.disabled = false;
-      download.textContent = "重试离线下载";
-      status.textContent = "下载未完成，重试会接着下载。";
+      download.textContent = save ? "重试离线下载" : "重新检查离线资源";
+      status.textContent = save ? "下载未完成，重试会接着下载。" : "离线存储暂不可用，可继续在线练习。";
     }
-  };
+  }
+  navigator.serviceWorker.addEventListener("controllerchange", () => sync());
+  download.onclick = () => sync(download.textContent !== "重新检查离线资源");
+  sync();
 }

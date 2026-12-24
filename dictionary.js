@@ -47,7 +47,7 @@ function renderDictionarySetup(unit) {
   const selected = () => lessons[select.selectedIndex];
   function preview() {
     const count = Math.min(3, dictionaryCharacters(selected()).length);
-    form.querySelector("p").textContent = `本轮查 ${count} 个字，依次找部首、数笔画、查汉字。`;
+    form.querySelector("p").textContent = `本轮查 ${count} 个字，先找部首，再数部首外的笔画。`;
   }
   preview();
   select.onchange = () => {
@@ -59,17 +59,18 @@ function renderDictionarySetup(unit) {
     const lesson = selected();
     document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     const chars = shuffleWorkshopOptions(dictionaryCharacters(lesson)).slice(0, 3);
-    startPracticeRecord("dictionary", [lesson], chars.length * 3, "部首查字法");
+    const entries = [...lesson.writing, ...lesson.recognition];
     const steps = chars.flatMap(char => {
-      const [radical, strokes, candidates] = dictionaryIndex.get(char);
+      const [radical, strokes] = dictionaryIndex.get(char);
+      const reading = entries.find(entry => entry.text === char).pinyin;
       const radicals = [...new Set(dictionaryGroups.map(group => group[0]))];
       const choices = (answer, pool) => shuffleWorkshopOptions([answer, ...shuffleWorkshopOptions(pool.filter(value => value !== answer)).slice(0, 2)]);
       return [
         { char, prompt: "先查哪个部首？", answer: radical, options: choices(radical, radicals) },
-        { char, prompt: `除去「${radical}」，还剩几画？`, answer: strokes + " 画", options: choices(strokes + " 画", [strokes - 1, strokes + 1, strokes + 2].map(n => n + " 画")) },
-        { char, prompt: `在「${radical}」部的 ${strokes} 画栏里找到目标字`, answer: char, options: choices(char, [...candidates]) }
+        { char, reading, prompt: `除去「${radical}」，还剩几画？`, answer: strokes + " 画", options: choices(strokes + " 画", [strokes - 1, strokes + 1, strokes + 2].map(n => n + " 画")) }
       ];
     });
+    startPracticeRecord("dictionary", [lesson], steps.length, "部首查字法");
     renderDictionaryStep(steps, 0);
   };
 }
@@ -77,7 +78,7 @@ function renderDictionarySetup(unit) {
 function renderDictionaryStep(steps, index) {
   const step = steps[index];
   body.innerHTML = `<div class="workshop-round">
-    <p class="workshop-progress">第 ${Math.floor(index / 3) + 1} / ${steps.length / 3} 个字 · 第 ${index % 3 + 1} 步</p>
+    <p class="workshop-progress">第 ${Math.floor(index / 2) + 1} / ${steps.length / 2} 个字 · 第 ${index % 2 + 1} 步</p>
     <p class="workshop-prompt">查「${step.char}」</p>
     <fieldset><legend tabindex="-1">${step.prompt}</legend><div class="workshop-options"></div>
     <p class="feedback workshop-answer" role="status"></p></fieldset></div>`;
@@ -103,14 +104,14 @@ function renderDictionaryStep(steps, index) {
       for (const choice of choices.children) choice.disabled = true;
       button.dataset.result = "correct";
       feedback.classList.remove("wrong-answer");
-      feedback.textContent = index % 3 === 2 ? `查到了！这个字是「${step.char}」。` : "答对了！";
+      feedback.textContent = step.reading ? `查到了！「${step.char}」在本课读 ${step.reading}。` : "答对了！";
       setTimeout(() => {
         if (!dialog.open || !feedback.isConnected) return;
         if (index + 1 < steps.length) return renderDictionaryStep(steps, index + 1);
-        body.innerHTML = `<p>查完了 ${steps.length / 3} 个字！</p><p>首轮答对 ${steps.length - activePractice.mistakes.length} / ${steps.length} 步</p>`;
+        body.innerHTML = `<p>查完了 ${steps.length / 2} 个字！</p><p>首轮答对 ${steps.length - activePractice.mistakes.length} / ${steps.length} 步</p>`;
         setFinishAvailable(true);
         finish.focus();
-      }, 1000);
+      }, step.reading ? 1800 : 1000);
     };
     choices.append(button);
   }

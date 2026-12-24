@@ -1,15 +1,22 @@
 字字岛普通话拼音音频
 
-- 基础普通话音节来自 Davin Fifield 的 mp3-chinese-pinyin-sound，
-  按其 Unlicense 提供。https://github.com/davinfifield/mp3-chinese-pinyin-sound
-- lǚ、nǚ、xiáng、xiū 使用 Audio-CMN（2015）的 CC BY-SA 4.0 音节录音。
-  发音人 Chen Wang，项目维护 Hugo Pierre Lopez。
-  https://github.com/hugolpz/audio-cmn
-  https://creativecommons.org/licenses/by-sa/4.0/
-  对录音进行了裁切、减速和音频打包。上述四个片段及其修改仍以 CC BY-SA 4.0 提供。
-- 基础音频源中缺少轻声的音节，使用同一套录音中的对应音节作短读处理。
-- 哪儿、点儿、会儿、块儿由 macOS Tingting 语音生成，用于个人学习。
+一至四声使用 HanziGuru/pinyin-audio 的 409 组音节（各四声），按其说明用于教育和非商业用途。音频经过裁切、减速和分段打包。
+https://github.com/hanziguru/pinyin-audio
 
-使用 scripts/build-pronunciation-bank.py 重建本地音频包。
-参数依次为基础 MP3 目录、补充音频目录和可选的输出文件路径。
-生成需要 Python 3 和 FFmpeg。
+轻声按以下顺序选取：
+1. de5、dei5、le5、ma5、ne5 取自 Davin Fifield 的 mp3-chinese-pinyin-sound 原录音（Unlicense）。
+   https://github.com/davinfifield/mp3-chinese-pinyin-sound
+2. 25 个轻声来自真人普通话录音集 Shtooka，通过 Trevor L. Davis 汇编的 Free Cultural Works Mandarin Audio Pack 取得。scripts/neutral-recordings.json 逐项注明原文件（含词语、拼音、录音集）和截取起点（秒）。单独发音和从词末截取的轻声均经过裁切、减速及转码。
+   shtooka_caen_tan：© 2009 Yue Tan，CC BY-SA 3.0 US。该组片段的改编版本以同一许可提供。
+   https://creativecommons.org/licenses/by-sa/3.0/us/
+   shtooka_balm_hsk1：「啊」© 2006 Wei Gao、Vion Nicolas，CC BY 2.0 FR。
+   https://creativecommons.org/licenses/by/2.0/fr/
+   录音集及获取说明：https://github.com/trevorld/mandarin_audio_utilities
+3. ei5、ya5 使用对应一声录音的短读、降调版本。
+
+兼容旧音节索引：HanziGuru 未收录的旧拼写使用原 Davin Fifield 片段；哪儿、点儿、会儿、块儿保留已有的本机 Tingting 儿化音。
+
+重建需要 Python 3 和 FFmpeg。在项目根目录运行：
+python3 scripts/build-pronunciation-bank.py <HanziGuru的dist目录> <Free Cultural Works录音包的audio目录> <Davin的mp3目录> <已有儿化等补充MP3目录>
+
+Shtooka 整词录音由 scripts/build-shtooka-words.py 从上述 Free Cultural Works Mandarin Audio Pack 选取，保留整词并减速、转码。每个词的来源和录音集详见 vendor/shtooka-words/sources.json。各改编片段沿用所属录音集的许可：shtooka_caen_tan 和 shtooka_balm_hsk1 的作者、许可见上文；若采用 shtooka_balm_congcong，其录音为 © 2010 Association Shtooka，CC BY 3.0 US（https://creativecommons.org/licenses/by/3.0/us/）。

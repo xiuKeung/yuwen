@@ -79,3 +79,12 @@ for (const [index, lessons] of textbookUnits.entries()) {
     review: makePronunciationQuestions(lessons)
   };
 }
+
+const readingCues = {
+  "哪:nǎ": ["哪里", "nǎ lǐ"], "那:nà": ["那里", "nà lǐ"], "发:fā": ["出发", "chū fā"], "处:chù": ["一处", "yī chù"],
+  "柏:bǎi": ["松柏", "sōng bǎi"], "吗:ma": ["好吗", "hǎo ma"], "啊:a": ["真好啊", "zhēn hǎo a"], "曲:qǔ": ["歌曲", "gē qǔ"],
+  "数:shǔ": ["数星星", "shǔ xīng xing"], "尽:jìn": ["尽头", "jìn tóu"], "钉:dìng": ["钉木板", "dìng mù bǎn"],
+  "呀:ya": ["快来呀", "kuài lái ya"], "答:dá": ["回答", "huí dá"], "种:zhòng": ["种花", "zhòng huā"], "吧:ba": ["走吧", "zǒu ba"],
+  "难:nán": ["难忘", "nán wàng"], "似:sì": ["相似", "xiāng sì"], "切:qiè": ["一切", "yī qiè"], "散:sàn": ["散步", "sàn bù"],
+  "得:de": ["跑得快", "pǎo de kuài"], "谁:shuí": ["谁来了", "shuí lái le"], "仔:zǐ": ["仔细", "zǐ xì"], "呢:ne": ["在哪儿呢", "zài nǎr ne"]
+};
