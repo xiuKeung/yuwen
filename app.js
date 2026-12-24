@@ -2,8 +2,8 @@
 
 const stations = [
   { id: "copy", name: "生字工坊", type: "生字", icon: "写", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
-  { id: "dictation", name: "听写山洞", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
-  { id: "review", name: "多音字桥", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
+  { id: "dictation", name: "词语听写", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
+  { id: "review", name: "多音字练习", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
   { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" }
 ];
 
@@ -502,6 +502,24 @@ function closePickersOnOutsidePress(form) {
   });
 }
 
+function addLessonPicker(form, lessons, onChange) {
+  form.insertAdjacentHTML("afterbegin", `<div class="dictation-field">
+        <span id="workshop-lesson-label">选课</span>
+        <details class="dictation-picker" id="workshop-lesson">
+          <summary aria-labelledby="workshop-lesson-label workshop-lesson-value"><span id="workshop-lesson-value"></span></summary>
+          <ul aria-labelledby="workshop-lesson-label"></ul>
+        </details>
+      </div>`);
+  const key = `lesson:${selectedUnitId()}`;
+  const picker = dictationPicker(form.querySelector(".dictation-picker"), () => {
+    savePracticeSelection(key, picker.value);
+    onChange?.();
+  });
+  picker.setChoices(lessons.map(lesson => ({ value: lesson.id, label: lessonLabel(lesson) })), readPracticeSelection(key));
+  closePickersOnOutsidePress(form);
+  return () => lessons.find(lesson => lesson.id === picker.value);
+}
+
 function renderDictationSetup(unit) {
   setFinishAvailable(false);
   body.innerHTML = `
@@ -913,15 +931,19 @@ function renderPronunciation(examples, { index = 0, mistakes = new Set(), retry 
   }
 }
 
+const bubbleEntry = document.querySelector("#bubble-entry");
+bubbleEntry.onclick = () => openStation({ id: "bubbles", name: "汉字泡泡", type: "字泡闯关" });
+
 function openStation(station) {
   activeStation = station;
   activePractice = undefined;
   dialog.classList.toggle("dictation", station.id === "dictation");
   dialog.classList.toggle("pronunciation", station.id === "review");
-  dialog.classList.toggle("workshop", station.id === "copy" || station.id === "dictionary");
+  dialog.classList.toggle("workshop", ["copy", "dictionary", "bubbles"].includes(station.id));
   document.querySelector("#station-title").textContent = station.name;
   document.querySelector("#station-type").textContent = `${currentUnit().name} · ${station.type}`;
   const exercises = currentUnit()[station.id];
+  if (station.id === "bubbles") renderBubbleSetup();
   if (station.id === "dictionary") renderDictionarySetup(currentUnit());
   if (station.id === "copy") renderWorkshopSetup(currentUnit());
   if (station.id === "dictation") renderDictationSetup(currentUnit());
@@ -934,7 +956,7 @@ function openStation(station) {
   const url = location.href;
   history.pushState({ ...precedingState, zizidaoPractice: true }, "", url);
   practiceHistory = { precedingState, url };
-  body.querySelector(".dictation-modes input:checked, #start-pronunciation, #workshop-lesson summary, .workshop-setup select")?.focus();
+  body.querySelector(".dictation-modes input:checked, #start-pronunciation, #workshop-lesson summary")?.focus();
 }
 
 const savedUnit = readPracticeSelection("unit");
@@ -1014,7 +1036,8 @@ dialog.addEventListener("close", () => {
   practiceHistory = undefined;
   pinyinPlayback.stop();
   if (document.querySelector("#map-view").hidden) return;
-  cardList.children[stations.indexOf(activeStation)].focus({ preventScroll: true });
+  const opener = activeStation.id === "bubbles" ? bubbleEntry : cardList.children[stations.indexOf(activeStation)];
+  opener.focus({ preventScroll: true });
 });
 
 for (const [index, number] of [..."一二三四五六"].entries()) {

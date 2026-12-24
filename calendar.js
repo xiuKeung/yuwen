@@ -3,7 +3,7 @@
 const practiceCalendar = (() => {
   const keyPrefix = "zizidao.practice-history.v1:";
   const unsaved = [];
-  const activityLabels = { dictionary: "查字典闯关", dictation: "正式听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
+  const activityLabels = { bubbles: "汉字泡泡", repair: "汉字修理铺", dictionary: "查字典闯关", dictation: "正式听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
   const dateLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short" });
   const monthLabel = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" });
   const daysContainer = document.querySelector("#calendar-days");
@@ -89,7 +89,9 @@ const practiceCalendar = (() => {
       } else {
         if (Array.isArray(mistake.kinds)) {
           answer.textContent = `${mistake.kinds.join("、")}写错 · 正确拼音：${mistake.pinyin}`;
-        } else if (["recognition", "dictionary"].includes(entry.activity)) {
+        } else if (entry.activity === "repair" && !entry.charactersPracticed) {
+          answer.textContent = `拼成过「${mistake.choices.join("、")}」，最后修成「${mistake.answer}」。`;
+        } else if (["recognition", "dictionary", "repair", "bubbles"].includes(entry.activity)) {
           answer.textContent = `选了 ${mistake.choices.join("、")}，正确答案是 ${mistake.answer}`;
         } else {
           answer.textContent = `「${mistake.character}」选了 ${mistake.choices.join("、")}，正确读音是 ${mistake.pinyin}`;
@@ -170,6 +172,11 @@ const practiceCalendar = (() => {
         const detail = document.createElement("span");
         detail.textContent = [entry.time, entry.course, entry.source, `${entry.count} 题`].filter(Boolean).join(" · ");
         item.append(title, detail);
+        if (entry.charactersPracticed?.length) {
+          const words = document.createElement("span");
+          words.textContent = `练习字：${entry.charactersPracticed.join("、")}`;
+          item.append(words);
+        }
         appendResult(item, entry);
         list.append(item);
       }

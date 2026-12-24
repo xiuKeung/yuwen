@@ -4,13 +4,6 @@ function renderWorkshopSetup(unit) {
   setFinishAvailable(false);
   body.innerHTML = `
     <form class="workshop-setup">
-      <div class="dictation-field">
-        <span id="workshop-lesson-label">选课</span>
-        <details class="dictation-picker" id="workshop-lesson">
-          <summary aria-labelledby="workshop-lesson-label workshop-lesson-value"><span id="workshop-lesson-value"></span></summary>
-          <ul aria-labelledby="workshop-lesson-label"></ul>
-        </details>
-      </div>
       <fieldset>
         <legend>识字表</legend>
         <div class="workshop-actions">
@@ -24,19 +17,11 @@ function renderWorkshopSetup(unit) {
       </fieldset>
     </form>`;
   const form = body.querySelector("form");
-  const lessonKey = `lesson:${selectedUnitId()}`;
-  const lessonSelect = dictationPicker(form.querySelector("#workshop-lesson"), () => {
-    savePracticeSelection(lessonKey, lessonSelect.value);
-  });
-  lessonSelect.setChoices(
-    unit.lessons.map(lesson => ({ value: lesson.id, label: lessonLabel(lesson) })),
-    readPracticeSelection(lessonKey)
-  );
-  closePickersOnOutsidePress(form);
+  const selected = addLessonPicker(form, unit.lessons);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const lesson = unit.lessons.find(entry => entry.id === lessonSelect.value);
+    const lesson = selected();
     const mode = event.submitter?.value || "listen";
     document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     if (mode === "write") {

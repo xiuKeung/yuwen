@@ -662,3 +662,41 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .offline-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .offline-tools:has(button:not([hidden])) { margin-top: 8px; }
 #offline-status { color: var(--muted); font-size: 13px; }
+
+#bubble-entry {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: 14px 0;
+  padding: 12px 18px; text-align: start; color: #234c44; background: #edf4ea;
+  border: 1px solid #becfb9; border-radius: 14px;
+}
+#bubble-entry > b { font: bold 30px/1.4 serif; color: #376c5c; }
+#bubble-entry small { display: block; }
+.bubble-result { text-align: center; padding: 10px 4px; }
+#bubble-entry { background: #e7f5f6; border-color: #b3d4d6; }
+.bubble-game { max-width: 440px; margin: auto; }
+.bubble-hud { display: flex; justify-content: space-between; padding: .4em; color: #215e66; }
+.bubble-board {
+  aspect-ratio: 6 / 5; position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 35% 2%, #daffef 0, transparent 55%), linear-gradient(#a9dcd8, #38828b 75%, #285862);
+  border-radius: 18px; box-shadow: inset 0 0 0 2px #478a8b; touch-action: none; user-select: none;
+}
+.bubble-target {
+  position: absolute; width: 16.66%; aspect-ratio: 1; padding: 0; transform: translate(-50%, -50%);
+  color: #183c52; font-weight: 800; font-size: clamp(16px, 4vw, 22px);
+  border-radius: 50%; border: 2px solid #e4ffff; background: radial-gradient(circle at 30% 23%, white, #d6fbff 19%, #8ed9eb 70%, #3d9faf);
+  box-shadow: 0 3px 6px #245c6d66;
+}
+.bubble-target.popped { animation: bubble-pop .45s ease-out both; }
+@keyframes bubble-pop { to { opacity: 0; transform: translate(-50%,-50%) scale(1.4); } }
+.bubble-hud { align-items: center; gap: 8px; }
+.bubble-prompt {
+  position: absolute; left: 67%; right: 2%; top: 82.5%; transform: translateY(-50%);
+  text-align: start; line-height: 1.2; font-size: clamp(19px, 4.8vw, 25px);
+  color: #fff9e9; text-shadow: 0 1px 2px #183d42; pointer-events: none;
+}
+.bubble-launcher {
+  position: absolute; left: 50%; top: 82.5%; width: 23%; height: auto;
+  transform: translate(-50%, -50%) rotate(var(--aim-angle, 0rad)); pointer-events: none; user-select: none;
+}
+.bubble-shot { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; background: #ffe395; width: 3.33%; aspect-ratio: 1; box-shadow: 0 0 10px white; pointer-events: none; }
+.bubble-guide { position: absolute; left: 50%; bottom: 17.5%; height: 40%; transform-origin: bottom; transform: rotate(var(--aim-angle, 0rad)); border-left: 3px dotted white; pointer-events: none; }
+.bubble-message { text-align: center; margin-top: 10px; }

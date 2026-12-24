@@ -13,7 +13,7 @@ const pinyinBlockFiles = Array.from({ length: 21 }, (_, index) =>
 
 const offlineFiles = [
   "index.html", "styles.css", "resources.js", "app.js", "workshop.js", "workshop-handwriting.js",
-  "calendar.js", "textbook.js", "dictionary.js", "exercises.js", "pronunciation.js",
+  "assets/bubble-tank.png", "bubbles.js", "calendar.js", "textbook.js", "dictionary.js", "exercises.js", "pronunciation.js",
   "install.js", "manifest.webmanifest", "icons/zizidao-180.png",
   "icons/zizidao-v2-any-192.png", "icons/zizidao-v2-any-512.png",
   "icons/zizidao-v2-maskable-192.png", "icons/zizidao-v2-maskable-512.png", "vendor/pinyin-audio-LICENSE.txt", "vendor/shtooka-words/index.js", "vendor/shtooka-words/sources.json",

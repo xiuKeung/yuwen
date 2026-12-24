@@ -33,27 +33,17 @@ function dictionaryCharacters(lesson) {
 function renderDictionarySetup(unit) {
   setFinishAvailable(false);
   body.innerHTML = `<form class="workshop-setup">
-    <label class="dictation-field">选课<select class="course-select"></select></label>
     <p class="workshop-progress"></p>
     <button class="primary">开始查字</button>
   </form>`;
   const form = body.querySelector("form");
-  const select = form.querySelector("select");
   const lessons = unit.lessons.filter(lesson => dictionaryCharacters(lesson).length);
-  const key = `lesson:${selectedUnitId()}`;
-  for (const lesson of lessons) select.add(new Option(lessonLabel(lesson), lesson.id));
-  const previous = readPracticeSelection(key);
-  if (lessons.some(lesson => lesson.id === previous)) select.value = previous;
-  const selected = () => lessons[select.selectedIndex];
+  const selected = addLessonPicker(form, lessons, preview);
   function preview() {
     const count = Math.min(3, dictionaryCharacters(selected()).length);
     form.querySelector("p").textContent = `本轮查 ${count} 个字，先找部首，再数部首外的笔画。`;
   }
   preview();
-  select.onchange = () => {
-    savePracticeSelection(key, select.value);
-    preview();
-  };
   form.onsubmit = event => {
     event.preventDefault();
     const lesson = selected();
