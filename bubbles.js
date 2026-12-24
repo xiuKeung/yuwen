@@ -2,44 +2,16 @@
 
 const bubbleModes = { radical: "认偏旁", character: "看拼音认字", pinyin: "看字认拼音" };
 
-// 本册字表中未收入查字典关卡的字，部首取自 hanzi 的部首索引，并校正异常字形。
-const additionalBubbleRadicals = new Map([
-  ["口", "哀哥号句哭名命唐同喂员周嘴"], ["阝", "除都陡队防际邻那阴隐阵"], ["钅", "错钓钉钢锦镜"], ["土", "场城垂堆坚墓坡塘"],
-  ["女", "奶嫩婆始"], ["扌", "捕擦捏扑摔托扎撞"], ["疒", "疲疼"], ["矢", "短"],
-  ["艹", "薄苍荡芦茫莓荣萄著"], ["爫", "爱"], ["石", "碧码碗研硬"], ["日", "暗暴景晒晚映"],
-  ["王", "环理琴玩现珍"], ["宀", "宝察富客密宁守"], ["木", "柴楚果架梁楼榕条杏朱"], ["广", "底度庄座"],
-  ["讠", "订谁谢"], ["鸟", "鸽鹤鹊鹰"], ["革", "革鞋"], ["亻", "傍像依"],
-  ["犭", "狗狂狼"], ["山", "岸岛峰岁岩"], ["月", "朝肚脚腊能腿"], ["卩", "却"],
-  ["皿", "盖盘盛"], ["攵", "敌改教敬救散收数效整"], ["辶", "遥"], ["灬", "羔烈照"],
-  ["犬", "状"], ["羽", "翠翔"], ["虫", "蜂蜜"], ["金", "金"],
-  ["衤", "被裤裙"], ["大", "奔夹奇失央"], ["马", "骆驶驼"], ["忄", "怪恨慢忙"],
-  ["亠", "离亮"], ["氵", "汉浑瀑潭泄"], ["竹", "答第管笼签筝"], ["米", "粗"],
-  ["足", "踩跌蹲距路踏跳踪"], ["父", "爷"], ["手", "摩拿掌"], ["贝", "货贫赛赞"],
-  ["禾", "称秀"], ["舟", "船舟"], ["页", "顶颗领题颜"], ["力", "劳勤劝助"],
-  ["十", "卖升"], ["纟", "维约"], ["巾", "布常带帆幕市"], ["勹", "勺"],
-  ["子", "孩季孔"], ["火", "爆灰灵灭灾炸"], ["衣", "袋"], ["饣", "饿饥"],
-  ["匕", "化"], ["夂", "备处复"], ["心", "慈恩息想怨愿怎总"], ["车", "辉轿轻"],
-  ["田", "界留由"], ["用", "甩"], ["水", "永"], ["尸", "层尽居屋"],
-  ["鼻", "鼻"], ["彳", "得德很径"], ["门", "闭闪闻闲闸"], ["弓", "弹弯引张"],
-  ["廾", "弄"], ["户", "扁"], ["穴", "穿穷"], ["匚", "区"],
-  ["卜", "卧"], ["又", "变发反取受友"], ["辛", "辛"], ["彡", "彩形"],
-  ["刂", "别刺刮刻利刘制"], ["歹", "死"], ["冫", "凝准"], ["一", "丑丛两且世"],
-  ["干", "干年"], ["止", "步"], ["欠", "次歌欲"], ["目", "盯省直"],
-  ["人", "令以"], ["曰", "更曲"], ["丿", "乘之"], ["臼", "舅"],
-  ["工", "巨"], ["见", "观觉视"], ["礻", "神祥祝祖"], ["丷", "兰"],
-  ["小", "慕"], ["走", "起趣越"], ["戈", "成戴或戏战"], ["隹", "难雀雄雁"],
-  ["刀", "初分切争"], ["二", "些于"], ["川", "川"], ["夕", "够外"],
-  ["丨", "串丰临"], ["寸", "将寿寻"], ["甘", "甚"], ["丶", "丽为"],
-  ["彐", "当归"], ["糸", "累系紫"], ["癶", "登"], ["几", "凳"],
-  ["氏", "民"], ["羊", "群"], ["耂", "考者"], ["斗", "斗"],
-  ["母", "每"], ["牜", "特"], ["立", "童章"], ["囗", "图围因园圆"],
-  ["身", "躲"], ["方", "旅旁族"], ["非", "非靠"], ["鼠", "鼠"],
-  ["麦", "麦"], ["覀", "要"], ["香", "香"], ["尢", "就"],
-  ["艮", "艰"], ["龙", "龙"], ["谷", "谷"], ["鼓", "鼓"],
-  ["冖", "军农"], ["龟", "龟"], ["虍", "虚"], ["行", "街行"],
-  ["士", "壶声士壮"], ["乙", "买"], ["己", "已"], ["里", "量野重"],
-  ["攴", "敲"], ["亅", "事"], ["至", "至"]
-].flatMap(([radical, chars]) => [...chars].map(char => [char, radical])));
+// 有其他归部记录的字，避免把另一种查法放进单选题当干扰项。
+const alternateBubbleRadicals = {
+  丑: "一", 丰: "丨", 丽: "丶", 之: "丿", 事: "亅", 于: "二", 些: "二",
+  农: "冖", 初: "刀", 利: "刂", 化: "匕", 升: "十", 反: "又", 句: "口",
+  同: "口", 名: "口", 哥: "口", 哭: "口", 失: "大", 夹: "大", 季: "子",
+  就: "尢", 川: "川", 巨: "工", 市: "巾", 年: "干", 志: "心", 息: "心",
+  戏: "戈", 戴: "戈", 拿: "手", 敌: "攵", 曲: "曰", 条: "木", 果: "木",
+  次: "欠", 民: "氏", 灭: "火", 状: "犬", 现: "见", 由: "田", 直: "目",
+  能: "月", 观: "见", 视: "见", 难: "隹"
+};
 
 function bubbleEntries(lesson) {
   const entries = new Map();
@@ -70,11 +42,13 @@ function bubbleQuestions(lesson) {
     const others = entries.filter(other => other.text !== entry.text);
     const steps = [step("pinyin", entry.text, entry.pinyin, others.filter(other => !readings(entry).includes(other.pinyin)).map(other => other.pinyin))];
     if (writing.has(entry.text)) {
-      const radical = dictionaryIndex.get(entry.text)?.[0] || additionalBubbleRadicals.get(entry.text);
+      const radical = radicalRecords.get(entry.text)?.radical;
       steps.push(
-        step("character", entry.pinyin, entry.text, others.filter(other => !readings(other).includes(entry.pinyin)).map(other => other.text)),
-        step("radical", entry.text, radical, dictionaryGroups.map(group => group[0]))
+        step("character", entry.pinyin, entry.text, others.filter(other => !readings(other).includes(entry.pinyin)).map(other => other.text))
       );
+      if (radical) {
+        steps.push(step("radical", entry.text, radical, textbookRadicals.filter(value => !alternateBubbleRadicals[entry.text]?.includes(value))));
+      }
     }
     steps.forEach((question, offset) => passes[(index + offset) % passes.length].push({ entry, ...question }));
   }
@@ -153,7 +127,7 @@ function playBubbleRound(questions) {
       button.onclick = event => { if (event.detail === 0) fire(target.x, target.y, target); };
       return target;
     });
-    message.textContent = { radical: "打中这个字的部首", character: "打中读这个音的字", pinyin: "打中这个字的课本读音" }[q.mode];
+    message.textContent = { radical: "打中这个字的规范主部首", character: "打中读这个音的字", pinyin: "打中这个字的课本读音" }[q.mode];
   }
   function position(event) {
     const box = board.getBoundingClientRect();
