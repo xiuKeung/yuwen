@@ -2,17 +2,6 @@
 
 const bubbleModes = { radical: "认偏旁", character: "看拼音认字", pinyin: "看字认拼音" };
 
-// 有其他归部记录的字，避免把另一种查法放进单选题当干扰项。
-const alternateBubbleRadicals = {
-  丑: "一", 丰: "丨", 丽: "丶", 之: "丿", 事: "亅", 于: "二", 些: "二",
-  农: "冖", 初: "刀", 利: "刂", 化: "匕", 升: "十", 反: "又", 句: "口",
-  同: "口", 名: "口", 哥: "口", 哭: "口", 失: "大", 夹: "大", 季: "子",
-  就: "尢", 川: "川", 巨: "工", 市: "巾", 年: "干", 志: "心", 息: "心",
-  戏: "戈", 戴: "戈", 拿: "手", 敌: "攵", 曲: "曰", 条: "木", 果: "木",
-  次: "欠", 民: "氏", 灭: "火", 状: "犬", 现: "见", 由: "田", 直: "目",
-  能: "月", 观: "见", 视: "见", 难: "隹"
-};
-
 function bubbleEntries(lesson) {
   const entries = new Map();
   for (const entry of [...lesson.writing, ...lesson.recognition]) {
@@ -42,12 +31,12 @@ function bubbleQuestions(lesson) {
     const others = entries.filter(other => other.text !== entry.text);
     const steps = [step("pinyin", entry.text, entry.pinyin, others.filter(other => !readings(entry).includes(other.pinyin)).map(other => other.pinyin))];
     if (writing.has(entry.text)) {
-      const radical = radicalRecords.get(entry.text)?.radical;
+      const record = radicalRecords.get(entry.text);
       steps.push(
         step("character", entry.pinyin, entry.text, others.filter(other => !readings(other).includes(entry.pinyin)).map(other => other.text))
       );
-      if (radical) {
-        steps.push(step("radical", entry.text, radical, textbookRadicals.filter(value => !alternateBubbleRadicals[entry.text]?.includes(value))));
+      if (record) {
+        steps.push(step("radical", entry.text, record.form, radicalDistractors(entry.text)));
       }
     }
     steps.forEach((question, offset) => passes[(index + offset) % passes.length].push({ entry, ...question }));
@@ -127,7 +116,7 @@ function playBubbleRound(questions) {
       button.onclick = event => { if (event.detail === 0) fire(target.x, target.y, target); };
       return target;
     });
-    message.textContent = { radical: "打中这个字的规范主部首", character: "打中读这个音的字", pinyin: "打中这个字的课本读音" }[q.mode];
+    message.textContent = { radical: "打中这个字里的部首", character: "打中读这个音的字", pinyin: "打中这个字的课本读音" }[q.mode];
   }
   function position(event) {
     const box = board.getBoundingClientRect();
@@ -211,7 +200,7 @@ function playBubbleRound(questions) {
       return;
     }
     hit.button.classList.add("popped");
-    message.textContent = `${bounced ? "反弹命中" : "命中"}！`;
+    message.textContent = q.mode === "radical" ? `命中！${radicalFeedback(q.entry.text)}` : `${bounced ? "反弹命中" : "命中"}！`;
     index++;
     const done = index === questions.length;
     const notice = done ? finishPracticeRecord() : "";
@@ -221,7 +210,7 @@ function playBubbleRound(questions) {
       body.innerHTML = `<div class="bubble-result"><h3>本课泡泡挑战完成！</h3><p>已完成 ${questions.length} 题${notice}</p><button class="primary">再玩一局</button></div>`;
       body.querySelector("button").onclick = renderBubbleSetup;
       body.querySelector("button").focus();
-    }, 500);
+    }, q.mode === "radical" ? 1800 : 500);
   }
   function drift(time) {
     if (!board.isConnected || !dialog.open) return;

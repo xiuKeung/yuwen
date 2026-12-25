@@ -83,7 +83,7 @@ function mountWorkshopHandwriting(panel, word, onCheck, onCancel) {
       showOutline: false,
       strokeColor: "#215342",
       drawingColor: "#215342",
-      drawingWidth: 6,
+      drawingWidth: 24,
       charDataLoader: (_character, loaded) => loaded(strokeData)
     });
     startHanzi();

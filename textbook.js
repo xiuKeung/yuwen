@@ -101,7 +101,8 @@ const homeworkWordRows = [
   },
   {
     21: "拿手:ná shǒu/极好:jí hǎo/接送:jiē sòng/拉手:lā shǒu/丰收:fēng shōu", // 12-21
-    22: "纸张:zhǐ zhāng/抓住:zhuā zhù/直线:zhí xiàn/吵架:chǎo jià/难受:nán shòu/句子:jù zi/哭声:kū shēng"
+    22: "纸张:zhǐ zhāng/抓住:zhuā zhù/直线:zhí xiàn/吵架:chǎo jià/难受:nán shòu/句子:jù zi/哭声:kū shēng",
+    23: "跳远:tiào yuǎn/好呢:hǎo ne"
   }
 ];
 

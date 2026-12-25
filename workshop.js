@@ -6,10 +6,7 @@ function renderWorkshopSetup(unit) {
     <form class="workshop-setup">
       <fieldset>
         <legend>识字表</legend>
-        <div class="workshop-actions">
-          <button class="secondary" type="submit" value="listen">听音找字</button>
-          <button class="secondary" type="submit" value="pinyin">看字选拼音</button>
-        </div>
+        <button class="primary" type="submit" value="recognition">识字练习</button>
       </fieldset>
       <fieldset>
         <legend>写字表</legend>
@@ -22,7 +19,7 @@ function renderWorkshopSetup(unit) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const lesson = selected();
-    const mode = event.submitter?.value || "listen";
+    const mode = event.submitter?.value || "recognition";
     document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     if (mode === "write") {
       pinyinPlayback.prepare().catch(() => {});
@@ -45,14 +42,88 @@ function renderWorkshopSetup(unit) {
       }
       if (!dialog.open || !form.isConnected) return;
       startPracticeRecord("writing", [lesson], lesson.writing.length, "写字表");
-      renderWorkshopWriting(lesson.writing);
+      renderWorkshopWriting(lesson);
       return;
     }
-    const listening = mode === "listen";
-    const questions = workshopRecognitionQuestions(lesson, unit.review, listening);
-    startPracticeRecord("recognition", [lesson], questions.length, listening ? "听音找字" : "看字选拼音");
-    renderWorkshopRecognition(questions, listening);
+    const listening = workshopRecognitionQuestions(lesson, unit.review, true);
+    const pinyin = workshopRecognitionQuestions(lesson, unit.review, false);
+    const questions = listening.flatMap((question, index) => [question, pinyin[index]]);
+    if (!questions.length) {
+      body.textContent = "本课暂无识字表生字。";
+      return;
+    }
+    startPracticeRecord("recognition", [lesson], questions.length, "识字表");
+    renderWorkshopRecognition(questions, lesson);
   });
+}
+
+const workshopWordPool = [
+  ...textbookUnits.flat().flatMap(lesson => [...lesson.words, ...lesson.homeworkWords]),
+  ...Object.values(pronunciationWords).flat().map(value => {
+    const [text, pinyin] = value.split("|");
+    return { text, pinyin };
+  }),
+  ...workshopWordRows.flatMap(readWordRow)
+];
+
+function workshopExamples(lesson, entry) {
+  const examples = new Map();
+  for (const word of [...lesson.words, ...lesson.homeworkWords, ...workshopWordPool]) {
+    if (word.text.length < 2 || !word.text.includes(entry.text)) continue;
+    const sounds = word.pinyin.split(" ");
+    if ([...word.text].some((char, i) => char === entry.text && sounds[i] === entry.pinyin)) {
+      examples.set(word.text, word);
+      if (examples.size === 2) break;
+    }
+  }
+  return [...examples.values()];
+}
+
+function addWorkshopWordButtons(container, examples, read) {
+  for (const example of examples) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    const sound = document.createElement("small");
+    sound.textContent = example.pinyin;
+    button.append(example.text, sound);
+    button.onclick = () => read(example);
+    container.append(button);
+  }
+}
+
+function renderWorkshopWordUsage(entry, examples, progress, nextLabel, onNext) {
+  body.innerHTML = `<section class="workshop-round word-study">
+    <p class="workshop-progress">${progress}</p>
+    <div class="word-study-page">
+      <h3 class="word-study-character" tabindex="-1"><small></small><strong></strong></h3>
+      <p class="word-study-caption">点词语，听读音</p>
+      <div class="workshop-examples"></div>
+    </div>
+    <button class="primary word-study-next" type="button"></button>
+    <p class="feedback" role="status"></p>
+  </section>`;
+  body.querySelector(".word-study-character small").textContent = entry.pinyin;
+  body.querySelector(".word-study-character strong").textContent = entry.text;
+  const feedback = body.querySelector(".feedback");
+  const read = createWordReader(feedback);
+  function readExample(index) {
+    if (!dialog.open || !feedback.isConnected || index >= examples.length) return;
+    read(examples[index], () => readExample(index + 1));
+  }
+  const autoRead = window.setTimeout(() => readExample(0), 200);
+  addWorkshopWordButtons(body.querySelector(".workshop-examples"), examples, example => {
+    window.clearTimeout(autoRead);
+    read(example);
+  });
+  const next = body.querySelector(".word-study-next");
+  next.textContent = nextLabel;
+  next.onclick = () => {
+    window.clearTimeout(autoRead);
+    pinyinPlayback.stop();
+    onNext();
+  };
+  body.querySelector("h3").focus();
 }
 
 function shuffleWorkshopOptions(values) {
@@ -85,25 +156,27 @@ function workshopRecognitionQuestions(lesson, examples, listening) {
       if (listening && examples.some(item => item.character === other.text && item.answer === entry.pinyin)) continue;
       distractors.add(listening ? other.text : other.pinyin);
     }
-    return { entry, word, audio, position, answer, options: shuffleWorkshopOptions([answer, ...distractors]) };
+    return { listening, entry, word, audio, position, answer, options: shuffleWorkshopOptions([answer, ...distractors]) };
   });
 }
 
-function renderWorkshopRecognition(questions, listening) {
+function renderWorkshopRecognition(questions, lesson) {
   const mistakes = new Map();
 
   function showQuestion(round, index = 0, retry = false) {
     const question = round[index];
-    const { entry, word, position, audio, answer, options } = question;
+    const { listening, entry, word, position, audio, answer, options } = question;
     body.innerHTML = `
       <div class="workshop-round">
         <p class="workshop-progress">${retry ? "错题重练 · " : ""}第 ${index + 1} / ${round.length} 题</p>
         <fieldset>
           <legend tabindex="-1"></legend>
           <div class="workshop-prompt"></div>
-          <p class="feedback" role="status"></p>
           <div class="workshop-options"></div>
-          <p class="feedback workshop-answer" role="status"></p>
+          <div class="recognition-status">
+            <p class="feedback reading-status" role="status"></p>
+            <p class="feedback workshop-answer" role="status"></p>
+          </div>
         </fieldset>
       </div>`;
     const title = body.querySelector("legend");
@@ -139,6 +212,7 @@ function renderWorkshopRecognition(questions, listening) {
       choice.className = "secondary";
       choice.textContent = option;
       choice.addEventListener("click", () => {
+        if (!listening) read({ pinyin: option });
         if (option !== answer) {
           if (!retry) {
             if (!mistakes.has(question)) mistakes.set(question, new Set());
@@ -151,15 +225,24 @@ function renderWorkshopRecognition(questions, listening) {
         }
         choice.dataset.result = "correct";
         feedback.classList.remove("wrong-answer");
-        const context = word === entry.text ? "" : `「${word}」里的`;
-        feedback.textContent = `答对了！${context}「${entry.text}」读 ${entry.pinyin}。`;
+        feedback.textContent = listening ? "答对了！" : `答对了！「${entry.text}」读 ${entry.pinyin}。`;
         for (const button of choices.children) button.disabled = true;
         window.setTimeout(() => {
           if (!dialog.open || !feedback.isConnected) return;
           pinyinPlayback.stop();
-          if (hasNext) showQuestion(round, index + 1, retry);
-          else if (!retry && mistakes.size) showQuestion([...mistakes.keys()], 0, true);
-          else showResult();
+          function advance() {
+            if (hasNext) showQuestion(round, index + 1, retry);
+            else if (!retry && mistakes.size) showQuestion([...mistakes.keys()], 0, true);
+            else showResult();
+          }
+          const examples = !retry && !listening ? workshopExamples(lesson, entry) : [];
+          if (examples.length) {
+            const progress = `第 ${(index + 1) / 2} / ${lesson.recognition.length} 个字`;
+            const label = hasNext ? "下一个字" : mistakes.size ? "进入错题重练" : "查看结果";
+            renderWorkshopWordUsage(entry, examples, progress, label, advance);
+          } else {
+            advance();
+          }
         }, 1000);
       });
       choices.append(choice);
@@ -187,7 +270,11 @@ function renderWorkshopRecognition(questions, listening) {
   showQuestion(questions);
 }
 
-function renderWorkshopWriting(words) {
+function renderWorkshopWriting(lesson) {
+  const words = lesson.writing;
+  const subtitle = document.querySelector("#station-type");
+  const lessonInfo = subtitle.textContent;
+  document.querySelector("#station-title").textContent = "写字练习";
   const results = words.map(() => ({ handwriting: null, pinyinWrong: false }));
   let writer;
   let autoRead;
@@ -216,21 +303,20 @@ function renderWorkshopWriting(words) {
     setFinishAvailable(false);
     const word = words[index];
     const result = results[index];
+    subtitle.textContent = `${lessonInfo} · 第 ${index + 1}/${words.length} 个字`;
     body.innerHTML = `
-      <div class="workshop-round">
-        <p class="workshop-progress">第 ${index + 1} / ${words.length} 个字</p>
-        <h3 tabindex="-1"></h3>
+      <div class="workshop-round writing-page">
+        <h3 tabindex="-1" hidden>在屏幕上写汉字和拼音</h3>
         <div class="workshop-model">
-          <div class="workshop-square"></div>
-          <p class="workshop-pinyin"></p>
-        </div>
-        <div class="workshop-actions workshop-model-actions">
-          <button class="secondary workshop-listen" type="button">听读音</button>
-          <button class="secondary workshop-strokes" type="button">演示笔顺</button>
-        </div>
-        <div class="workshop-start">
-          <button class="primary workshop-handwrite" type="button">开始屏幕手写</button>
-          <p>先手写这个字和拼音，再核对进入下一字。</p>
+          <button class="workshop-listen" type="button">
+            <span class="workshop-pinyin"></span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H3v6h3l5 4z M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>
+            </svg>
+          </button>
+          <div class="workshop-square" tabindex="-1"></div>
+          <button class="workshop-strokes" type="button">演示笔顺</button>
+          <div class="writing-examples"><span>组词</span><div class="workshop-examples"></div></div>
         </div>
         <p class="feedback" role="status"></p>
         <section class="workshop-handwriting" aria-label="屏幕手写" hidden></section>
@@ -242,9 +328,13 @@ function renderWorkshopWriting(words) {
             <label><input type="checkbox" value="拼音">拼音写错</label>
           </div>
         </fieldset>
-        <div class="workshop-actions">
-          <button class="secondary" type="button" id="workshop-previous">上一个</button>
-          <button class="primary" type="button" id="workshop-writing-next">${index + 1 === words.length ? "查看结果" : "下一个"}</button>
+        <div class="workshop-start">
+          <div class="writing-nav">
+            <button class="secondary" type="button" id="workshop-previous">上一个</button>
+            <button class="primary workshop-handwrite" type="button">开始手写</button>
+            <button class="primary" type="button" id="workshop-writing-next">${index + 1 === words.length ? "查看结果" : "下一个"}</button>
+          </div>
+          <p>写完汉字和拼音，就能练下一个。</p>
         </div>
       </div>`;
     const heading = body.querySelector("h3");
@@ -257,6 +347,13 @@ function renderWorkshopWriting(words) {
     const handwriting = body.querySelector(".workshop-handwriting");
     const feedback = body.querySelector(".feedback");
     const read = createWordReader(feedback);
+    const examples = workshopExamples(lesson, word);
+    model.querySelector(".writing-examples").hidden = !examples.length;
+    listen.setAttribute("aria-label", `听「${word.text}」的读音`);
+    addWorkshopWordButtons(model.querySelector(".workshop-examples"), examples, example => {
+      window.clearTimeout(autoRead);
+      read(example);
+    });
     const marks = body.querySelector(".workshop-mark");
     const pinyinCheck = marks.querySelector("input");
     const handwritingResult = marks.querySelector(".handwriting-result");
@@ -307,9 +404,9 @@ function renderWorkshopWriting(words) {
 
     function showStage() {
       const checked = Boolean(result.handwriting);
-      heading.hidden = checked;
-      heading.textContent = "观察范字，准备手写";
-      handwrite.textContent = checked ? "再写一次" : "开始屏幕手写";
+      heading.hidden = true;
+      handwrite.textContent = checked ? "再写一次" : "开始手写";
+      handwrite.className = `${checked ? "secondary" : "primary"} workshop-handwrite`;
       start.querySelector("p").hidden = checked;
       if (result.handwriting) {
         const { hanzi, pinyinDrawing } = result.handwriting;
@@ -323,7 +420,7 @@ function renderWorkshopWriting(words) {
       marks.hidden = !checked;
       pinyinCheck.checked = result.pinyinWrong;
       next.hidden = !checked;
-      const focusTarget = checked ? (handwritingResult.hidden ? pinyinCheck : handwritingResult) : heading;
+      const focusTarget = checked ? (handwritingResult.hidden ? pinyinCheck : handwritingResult) : square;
       focusTarget.focus();
     }
 
@@ -350,7 +447,6 @@ function renderWorkshopWriting(words) {
       model.hidden = true;
       demo.hidden = start.hidden = marks.hidden = previous.hidden = next.hidden = true;
       heading.hidden = false;
-      heading.textContent = "在屏幕上写汉字和拼音";
       handwriting.hidden = false;
       stopHandwriting = mountWorkshopHandwriting(handwriting, word, assessment => {
         result.handwriting = assessment;
@@ -374,6 +470,7 @@ function renderWorkshopWriting(words) {
   function showResult() {
     stopReading();
     stopDemo();
+    subtitle.textContent = lessonInfo;
     activePractice.mistakes = words.flatMap((word, index) =>
       results[index].pinyinWrong ? [{ text: word.text, pinyin: word.pinyin, kinds: ["拼音"] }] : []);
     body.innerHTML = `

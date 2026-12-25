@@ -909,4 +909,46 @@ const radicalRecords = new Map(radicalRows.map(([character, radical, form, remai
   character, { radical, form, remaining, page, column }
 ]));
 
-const textbookRadicals = [...new Set(Array.from(radicalRecords.values(), entry => entry.radical))];
+// 有其他归部记录的字，避免把另一种查法放进单选题当干扰项。
+const alternateRadicals = {
+  丑: "一", 丰: "丨", 丽: "丶", 之: "丿", 事: "亅", 于: "二", 些: "二",
+  农: "冖", 初: "刀", 利: "刂", 化: "匕", 升: "十", 反: "又", 句: "口",
+  同: "口", 名: "口", 哥: "口", 哭: "口", 失: "大", 夹: "大", 季: "子",
+  就: "尢", 川: "川", 巨: "工", 市: "巾", 年: "干", 志: "心", 息: "心",
+  戏: "戈", 戴: "戈", 拿: "手", 敌: "攵", 曲: "曰", 条: "木", 果: "木",
+  次: "欠", 民: "氏", 灭: "火", 状: "犬", 现: "见", 由: "田", 直: "目",
+  能: "月", 观: "见", 视: "见", 难: "隹"
+};
+
+// 常用小学偏旁名称。能独立成字的部首也可以直接用本字称呼。
+const radicalNames = {
+  "一": "横", "丨": "竖", "丿": "撇", "丶": "点", "乛": "折",
+  "匚": "三框儿", "冂": "同字框", "囗": "大口框", "亻": "单人旁", "彳": "双人旁",
+  "勹": "包字头", "亠": "京字头", "冫": "两点水", "冖": "秃宝盖", "宀": "宝盖头",
+  "卩": "单耳旁", "刂": "立刀旁", "⺈": "斜刀头", "厶": "私字旁", "丷": "倒八字",
+  "艹": "草字头", "⺌": "小字头", "彡": "三撇", "夂": "折文", "丬": "将字旁",
+  "广": "广字头", "门": "门字框", "辶": "走之底", "尸": "尸字头", "彐": "横山",
+  "犭": "反犬旁", "攵": "反文旁", "氵": "三点水", "牜": "牛字旁", "扌": "提手旁",
+  "龵": "看字头", "爫": "爪字头", "灬": "四点底", "忄": "竖心旁", "礻": "示字旁",
+  "疒": "病字头", "癶": "登字头", "耂": "老字头", "覀": "西字头", "虍": "虎字头",
+  "⺮": "竹字头", "衤": "衣字旁", "纟": "绞丝旁", "𧾷": "足字旁", "讠": "言字旁",
+  "龺": "卓字旁", "钅": "金字旁", "饣": "食字旁"
+};
+
+function radicalFeedback(character) {
+  const { radical, form } = radicalRecords.get(character);
+  let name = radicalNames[form];
+  if (form === "阝") name = radical === "邑" ? "右耳旁" : "左耳旁";
+  return name ? `「${form}」叫${name}。` : `部首是「${form}」。`;
+}
+
+function radicalDistractors(character) {
+  const { radical, form } = radicalRecords.get(character);
+  const excluded = new Set([radical, form, ...(alternateRadicals[character] || "")]);
+  const forms = new Set();
+  for (const record of radicalRecords.values()) {
+    if (excluded.has(record.radical)) excluded.add(record.form);
+    forms.add(record.form);
+  }
+  return [...forms].filter(candidate => !excluded.has(candidate));
+}

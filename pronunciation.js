@@ -71,7 +71,11 @@ const pinyinPlayback = (() => {
     }
 
     await loadPracticeAsset("audio");
-    const clips = syllables.map(code => pinyinAudioBank.index[code]);
+    const clips = syllables.map(code => {
+      const clip = pinyinAudioBank.index[code];
+      if (!clip && code.endsWith("5")) return pinyinAudioBank.index[code.slice(0, -1) + "1"];
+      return clip;
+    });
     if (clips.some(clip => !clip)) throw new Error("missing-pinyin");
     const blocks = new Set(clips.map(([block]) => block));
     await Promise.all([...blocks].map(block => loadPracticeScript(pinyinBlockFiles[block])));

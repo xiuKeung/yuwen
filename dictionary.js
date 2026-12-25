@@ -26,11 +26,11 @@ function renderDictionarySetup(unit) {
     const chars = shuffleWorkshopOptions(dictionaryCharacters(lesson)).slice(0, 3);
     const entries = [...lesson.writing, ...lesson.recognition];
     const steps = chars.flatMap(char => {
-      const { radical, form, remaining: strokes } = radicalRecords.get(char);
+      const { form, remaining: strokes } = radicalRecords.get(char);
       const reading = entries.find(entry => entry.text === char).pinyin;
       const choices = (answer, pool) => shuffleWorkshopOptions([answer, ...shuffleWorkshopOptions(pool.filter(value => value !== answer)).slice(0, 2)]);
       return [
-        { char, prompt: "按规范查哪个主部首？", answer: radical, options: choices(radical, textbookRadicals) },
+        { char, prompt: "这个字的部首是哪个？", answer: form, options: choices(form, radicalDistractors(char)) },
         { char, reading, prompt: `除去「${form}」，还剩几画？`, answer: strokes + " 画", options: choices(strokes + " 画", [Math.max(0, strokes - 1), strokes + 1, strokes + 2].map(n => n + " 画")) }
       ];
     });
@@ -68,14 +68,14 @@ function renderDictionaryStep(steps, index) {
       for (const choice of choices.children) choice.disabled = true;
       button.dataset.result = "correct";
       feedback.classList.remove("wrong-answer");
-      feedback.textContent = step.reading ? `查到了！「${step.char}」在本课读 ${step.reading}。` : "答对了！";
+      feedback.textContent = step.reading ? `查到了！「${step.char}」在本课读 ${step.reading}。` : `答对了！${radicalFeedback(step.char)}`;
       setTimeout(() => {
         if (!dialog.open || !feedback.isConnected) return;
         if (index + 1 < steps.length) return renderDictionaryStep(steps, index + 1);
         body.innerHTML = `<p>查完了 ${steps.length / 2} 个字！</p><p>首轮答对 ${steps.length - activePractice.mistakes.length} / ${steps.length} 步</p>`;
         setFinishAvailable(true);
         finish.focus();
-      }, step.reading ? 1800 : 1000);
+      }, 1800);
     };
     choices.append(button);
   }

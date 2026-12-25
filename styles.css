@@ -253,8 +253,9 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .pronunciation #pronunciation-overview-title { font-size: 15px; color: var(--ink); margin: 0; }
 .pronunciation-overview-help { color: var(--muted); font-size: 13px; }
 .pronunciation-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   max-width: 380px;
   padding: 0;
@@ -262,6 +263,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   list-style: none;
 }
 .pronunciation-overview li {
+  flex: 0 0 max(min(100%, 126px), calc((100% - 8px) / 2));
   display: grid;
   gap: 5px;
   padding: 9px 6px 6px;
@@ -540,7 +542,17 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .workshop-options button[data-result="wrong"] { border-color: #ba5956; background: #fcecea; color: #a62828; }
 .workshop-options button[data-result="correct"] { border-color: #5f916f; background: #e5f3e8; color: var(--green); opacity: 1; }
 .workshop .feedback:empty { display: none; }
-.workshop-answer { margin-top: 8px; color: var(--green); }
+/* Reserve room for wrapped feedback before the child chooses an answer. */
+#station-body :is(.workshop-answer, .pronunciation-options + .feedback, #word-feedback, .bubble-message) {
+  display: block;
+  min-height: 3.2em;
+  line-height: 1.6;
+  margin: 8px 0 0;
+}
+.recognition-status { display: grid; }
+.recognition-status > p { grid-area: 1 / 1; }
+#station-body .recognition-status .reading-status { margin: 8px 0 0; }
+.recognition-status:has(.workshop-answer:not(:empty)) .reading-status { visibility: hidden; }
 .workshop-answer.wrong-answer { color: #a62828; }
 .workshop-square {
   display: grid;
@@ -557,10 +569,31 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   font-size: clamp(62px, 21vw, 91px);
   line-height: 1;
 }
-.workshop-pinyin { margin: 5px 0 0; font-size: 23px; }
-.workshop-model-actions { margin-bottom: 12px; }
-.workshop-start { display: grid; justify-items: center; margin-bottom: 12px; }
-.workshop-start .primary { width: min(100%, 230px); }
+.workshop:has(.writing-page) .dialog-header > div { display: flex; flex-direction: column; align-items: center; }
+.workshop:has(.writing-page) .dialog-header h2 { order: -1; margin: 0 0 3px; }
+.workshop:has(.writing-page) .dialog-header .type { font-size: 13px; color: var(--muted); }
+.writing-page { margin-top: 14px; }
+.writing-page .workshop-listen, .writing-page .workshop-strokes {
+  min-height: 44px; border: 0; background: transparent; color: var(--green);
+}
+.writing-page .workshop-listen { display: inline-flex; align-items: center; gap: 8px; }
+.workshop-pinyin { font-size: 23px; }
+.writing-page .workshop-strokes { font-size: 14px; }
+.writing-examples {
+  display: flex; align-items: center; gap: 12px; margin: 8px 0 16px;
+  padding: 6px 12px; border-block: 1px solid var(--line); text-align: start;
+}
+.writing-examples > span { flex: none; color: var(--muted); font-size: 13px; }
+.writing-examples .workshop-examples { flex: 1; display: grid; gap: 0; }
+.writing-examples button.secondary {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px;
+  min-height: 44px; padding: 8px 2px; border: 0; background: transparent; text-align: start;
+}
+.writing-examples button + button { border-top: 1px dotted var(--line); border-radius: 0; }
+.writing-examples small { color: var(--muted); }
+.workshop-start { margin-top: 12px; }
+.writing-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.writing-nav .primary { flex: 1; }
 #station-body .workshop-start p, #station-body .handwriting-next-hint { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 .workshop-handwriting { display: grid; gap: 12px; margin-bottom: 12px; }
 .handwriting-hanzi { width: min(172px, 78%); margin-bottom: 8px; }
@@ -700,3 +733,13 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .bubble-shot { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; background: #ffe395; width: 3.33%; aspect-ratio: 1; box-shadow: 0 0 10px white; pointer-events: none; }
 .bubble-guide { position: absolute; left: 50%; bottom: 17.5%; height: 40%; transform-origin: bottom; transform: rotate(var(--aim-angle, 0rad)); border-left: 3px dotted white; pointer-events: none; }
 .bubble-message { text-align: center; margin-top: 10px; }
+
+.workshop-examples { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.workshop-examples small { display: block; font-weight: normal; }
+.word-study { text-align: center; }
+.word-study-page { padding: 22px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.word-study-character { display: grid; justify-items: center; gap: 4px; }
+.word-study-character small { color: var(--green); font-size: 1.15rem; font-weight: 500; }
+.word-study-character strong { font: 600 clamp(4rem, 17vw, 5.5rem)/1.15 "Songti SC", "SimSun", serif; }
+.word-study-caption { margin: 18px 0 10px; color: var(--muted); font-size: .88rem; }
+.word-study-next { width: 100%; margin-top: 16px; }

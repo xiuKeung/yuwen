@@ -891,6 +891,11 @@ function renderPronunciation(examples, { index = 0, mistakes = new Set(), retry 
   for (const choice of options) {
     choice.addEventListener("click", () => {
       for (const option of options) option.setAttribute("aria-pressed", String(option === choice));
+      pinyinPlayback.play(choice.textContent).catch(() => {
+        if (dialog.open && choice.isConnected && choice.getAttribute("aria-pressed") === "true") {
+          document.querySelector("#announcement").textContent = "这次没能播放选项读音。";
+        }
+      });
       if (choice.textContent !== example.answer) {
         mistakes.add(example);
         if (!retry && activePractice?.activity === "pronunciation") {
