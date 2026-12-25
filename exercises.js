@@ -74,6 +74,7 @@ for (const [index, lessons] of textbookUnits.entries()) {
     name: `第${unitNames[index]}单元`,
     lessons,
     dictionary: lessons.flatMap(dictionaryCharacters),
+    bubbles: lessons.filter(lesson => lesson.recognition.length || lesson.writing.length),
     copy: lessons.flatMap(lesson => lesson.writing),
     dictation: lessons.flatMap(lesson => lesson.words),
     review: makePronunciationQuestions(lessons)

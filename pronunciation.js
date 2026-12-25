@@ -113,5 +113,30 @@ const pinyinPlayback = (() => {
     });
   }
 
-  return { codes, prepare, play, stop };
+  async function playBubbleShot() {
+    const request = generation;
+    await prepare();
+    if (request !== generation) return;
+
+    const tone = context.createOscillator();
+    const volume = context.createGain();
+    const start = context.currentTime;
+    const end = start + 0.09;
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(740, start);
+    tone.frequency.exponentialRampToValueAtTime(220, end);
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(0.18, start + 0.005);
+    volume.gain.exponentialRampToValueAtTime(0.001, end);
+    tone.connect(volume);
+    volume.connect(context.destination);
+    tone.onended = () => {
+      tone.disconnect();
+      volume.disconnect();
+    };
+    tone.start(start);
+    tone.stop(end);
+  }
+
+  return { codes, prepare, play, stop, playBubbleShot };
 })();

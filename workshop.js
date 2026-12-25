@@ -212,7 +212,12 @@ function renderWorkshopRecognition(questions, lesson) {
       choice.className = "secondary";
       choice.textContent = option;
       choice.addEventListener("click", () => {
-        if (!listening) read({ pinyin: option });
+        if (listening) {
+          const selected = option === answer ? entry : lesson.recognition.find(item => item.text === option);
+          read(selected);
+        } else {
+          read({ pinyin: option });
+        }
         if (option !== answer) {
           if (!retry) {
             if (!mistakes.has(question)) mistakes.set(question, new Set());
@@ -316,7 +321,7 @@ function renderWorkshopWriting(lesson) {
           </button>
           <div class="workshop-square" tabindex="-1"></div>
           <button class="workshop-strokes" type="button">演示笔顺</button>
-          <div class="writing-examples"><span>组词</span><div class="workshop-examples"></div></div>
+          <div class="writing-examples"><span>词组</span><div class="workshop-examples"></div></div>
         </div>
         <p class="feedback" role="status"></p>
         <section class="workshop-handwriting" aria-label="屏幕手写" hidden></section>

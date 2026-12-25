@@ -151,7 +151,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
   white-space: nowrap;
 }
 .section-link:hover { background: #edf4eb; border-color: #8aaa99; }
-.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .card {
   display: flex;
   flex-direction: column;
@@ -215,7 +215,8 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .exercise button[aria-pressed="true"] { border-color: var(--green); background: #e1eddc; }
 .feedback { display: block; color: var(--green); font-size: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-@media (min-width: 561px) and (max-width: 800px) {
+@media (max-width: 800px) {
+  .cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
@@ -238,7 +239,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   .unit-options { gap: 5px; }
   .unit-option span { font-size: 12px; min-height: 43px; }
   .missions { margin-top: 19px; }
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .cards { gap: 9px; }
   .card { min-height: 156px; padding: 12px 8px; }
 }
 
@@ -581,15 +582,15 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .writing-page .workshop-strokes { font-size: 14px; }
 .writing-examples {
   display: flex; align-items: center; gap: 12px; margin: 8px 0 16px;
-  padding: 6px 12px; border-block: 1px solid var(--line); text-align: start;
+  padding: 6px 0; text-align: start;
 }
 .writing-examples > span { flex: none; color: var(--muted); font-size: 13px; }
-.writing-examples .workshop-examples { flex: 1; display: grid; gap: 0; }
+.writing-examples .workshop-examples { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .writing-examples button.secondary {
   display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px;
-  min-height: 44px; padding: 8px 2px; border: 0; background: transparent; text-align: start;
+  min-height: 44px; padding: 8px 12px; text-align: start;
 }
-.writing-examples button + button { border-top: 1px dotted var(--line); border-radius: 0; }
+.writing-examples button:active { border-color: var(--green); background: #e5f1e9; }
 .writing-examples small { color: var(--muted); }
 .workshop-start { margin-top: 12px; }
 .writing-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -696,15 +697,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .offline-tools:has(button:not([hidden])) { margin-top: 8px; }
 #offline-status { color: var(--muted); font-size: 13px; }
 
-#bubble-entry {
-  display: flex; align-items: center; gap: 14px; width: 100%; margin: 14px 0;
-  padding: 12px 18px; text-align: start; color: #234c44; background: #edf4ea;
-  border: 1px solid #becfb9; border-radius: 14px;
-}
-#bubble-entry > b { font: bold 30px/1.4 serif; color: #376c5c; }
-#bubble-entry small { display: block; }
 .bubble-result { text-align: center; padding: 10px 4px; }
-#bubble-entry { background: #e7f5f6; border-color: #b3d4d6; }
 .bubble-game { max-width: 440px; margin: auto; }
 .bubble-hud { display: flex; justify-content: space-between; padding: .4em; color: #215e66; }
 .bubble-board {
@@ -718,13 +711,14 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   border-radius: 50%; border: 2px solid #e4ffff; background: radial-gradient(circle at 30% 23%, white, #d6fbff 19%, #8ed9eb 70%, #3d9faf);
   box-shadow: 0 3px 6px #245c6d66;
 }
-.bubble-target.popped { animation: bubble-pop .45s ease-out both; }
+.bubble-target.popped { animation: bubble-pop .2s ease-out both; }
 @keyframes bubble-pop { to { opacity: 0; transform: translate(-50%,-50%) scale(1.4); } }
 .bubble-hud { align-items: center; gap: 8px; }
 .bubble-prompt {
   position: absolute; left: 67%; right: 2%; top: 82.5%; transform: translateY(-50%);
-  text-align: start; line-height: 1.2; font-size: clamp(19px, 4.8vw, 25px);
-  color: #fff9e9; text-shadow: 0 1px 2px #183d42; pointer-events: none;
+  width: fit-content; max-width: 31%; min-width: 44px; min-height: 44px; padding: 4px 7px;
+  text-align: center; line-height: 1.2; font-size: clamp(17px, 4.8vw, 23px); font-weight: 750;
+  overflow-wrap: anywhere; color: #fff9e9; background: #245863; border: 2px solid #c5e7df; border-radius: 6px;
 }
 .bubble-launcher {
   position: absolute; left: 50%; top: 82.5%; width: 23%; height: auto;

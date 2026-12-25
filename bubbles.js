@@ -76,7 +76,7 @@ function playBubbleRound(questions) {
       <div class="bubble-targets"></div><div class="bubble-guide"></div>
       <div class="bubble-shot" hidden></div>
       <img class="bubble-launcher" src="assets/bubble-tank.png" alt="" draggable="false">
-      <b class="bubble-prompt" aria-label="题目"></b>
+      <button type="button" class="bubble-prompt"></button>
     </div><p class="bubble-message" role="status"></p></section>`;
   const board = body.querySelector(".bubble-board");
   const rack = board.querySelector(".bubble-targets");
@@ -96,6 +96,14 @@ function playBubbleRound(questions) {
     hud.firstElementChild.textContent = `第 ${index + 1} / ${questions.length} 题`;
     board.style.setProperty("--aim-angle", "0rad");
     prompt.textContent = q.prompt;
+    prompt.setAttribute("aria-label", `听读「${q.prompt}」`);
+    prompt.onclick = () => {
+      pinyinPlayback.play(q.entry.pinyin).catch(() => {
+        if (board.isConnected && dialog.open && questions[index] === q) {
+          document.querySelector("#announcement").textContent = "这次没能播放题目的读音。";
+        }
+      });
+    };
     rack.replaceChildren();
     targets = q.options.map((value, i) => {
       const x = (i + .5) * width / q.options.length;
@@ -116,7 +124,11 @@ function playBubbleRound(questions) {
       button.onclick = event => { if (event.detail === 0) fire(target.x, target.y, target); };
       return target;
     });
-    message.textContent = { radical: "打中这个字里的部首", character: "打中读这个音的字", pinyin: "打中这个字的课本读音" }[q.mode];
+    message.innerHTML = {
+      radical: "打中这个字里的<strong>部首</strong>",
+      character: "打中读这个音的<strong>字</strong>",
+      pinyin: "打中这个字的课本<strong>读音</strong>"
+    }[q.mode];
   }
   function position(event) {
     const box = board.getBoundingClientRect();
@@ -131,7 +143,7 @@ function playBubbleRound(questions) {
     board.style.setProperty("--aim-angle", `${angle(x, y)}rad`);
   }
   board.onpointerdown = event => {
-    if (busy || pointer !== null || !event.isPrimary || event.button !== 0) return;
+    if (prompt.contains(event.target) || busy || pointer !== null || !event.isPrimary || event.button !== 0) return;
     pointer = event.pointerId;
     board.setPointerCapture(pointer);
     aim(event);
@@ -148,6 +160,7 @@ function playBubbleRound(questions) {
   };
   function fire(x, y, intended) {
     if (busy || y >= start.y) return;
+    pinyinPlayback.playBubbleShot().catch(() => {});
     busy = true;
     guide.hidden = true;
     const direction = angle(x, y);
@@ -185,8 +198,22 @@ function playBubbleRound(questions) {
   }
   function resolveShot(hit, intended, bounced) {
     const q = questions[index];
+    const correctCharacter = q.mode === "character" && hit?.value === q.answer;
+    if (correctCharacter || (hit && q.mode === "pinyin")) {
+      const reading = correctCharacter ? q.entry.pinyin : hit.value;
+      pinyinPlayback.play(reading).catch(() => {
+        if (board.isConnected && dialog.open) {
+          document.querySelector("#announcement").textContent = "这次没能播放泡泡的读音。";
+        }
+      });
+    }
     if (hit?.value !== q.answer) {
       if (hit && hit === intended) {
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        hit.button.animate(reducedMotion
+          ? [{ borderColor: "#b54f47" }, { borderColor: "#e4ffff" }]
+          : ["0px", "-5px", "5px", "-3px", "3px", "0px"].map(translate => ({ translate })),
+        { duration: 280, easing: "ease-out" });
         if (!mistake) {
           mistake = { text: `${q.entry.text} · ${bubbleModes[q.mode]}（${q.prompt}）`, choices: [], answer: q.answer };
           activePractice.mistakes.push(mistake);
@@ -200,17 +227,18 @@ function playBubbleRound(questions) {
       return;
     }
     hit.button.classList.add("popped");
-    message.textContent = q.mode === "radical" ? `命中！${radicalFeedback(q.entry.text)}` : `${bounced ? "反弹命中" : "命中"}！`;
+    const learnedRadical = q.mode === "radical" ? radicalFeedback(q.entry.text) : "";
+    message.textContent = learnedRadical ? `命中！${learnedRadical}` : `${bounced ? "反弹命中" : "命中"}！`;
     index++;
     const done = index === questions.length;
     const notice = done ? finishPracticeRecord() : "";
     setTimeout(() => {
       if (!board.isConnected || !dialog.open) return;
       if (!done) return show();
-      body.innerHTML = `<div class="bubble-result"><h3>本课泡泡挑战完成！</h3><p>已完成 ${questions.length} 题${notice}</p><button class="primary">再玩一局</button></div>`;
+      body.innerHTML = `<div class="bubble-result"><h3>本课泡泡挑战完成！</h3>${learnedRadical ? `<p>${learnedRadical}</p>` : ""}<p>已完成 ${questions.length} 题${notice}</p><button class="primary">再玩一局</button></div>`;
       body.querySelector("button").onclick = renderBubbleSetup;
       body.querySelector("button").focus();
-    }, q.mode === "radical" ? 1800 : 500);
+    }, 220);
   }
   function drift(time) {
     if (!board.isConnected || !dialog.open) return;
