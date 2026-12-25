@@ -434,7 +434,11 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .dictation #word-progress { color: var(--green); font-size: 14px; font-weight: 750; }
 .dictation-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; }
 .dictation-controls button { margin: 0; min-height: 44px; padding-inline: 10px; border-color: #cad9ce; font-size: 14px; font-weight: 700; }
-.dictation-controls #speak { border-color: var(--green); background: var(--green); color: white; }
+button.playback-button {
+  min-height: 44px; margin: 0; padding: 6px 10px;
+  border: 1px solid var(--green); border-radius: 8px;
+  background: var(--green); color: white; font-size: 14px; font-weight: 700;
+}
 .dictation .feedback:not(:empty) { margin-top: 8px; }
 .dictation .answer-list { width: min(100%, 360px); margin-inline: auto; text-align: start; }
 .textbook {
@@ -552,7 +556,6 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .workshop-progress { color: var(--muted); font-size: 14px; font-weight: 750; }
 .workshop-round h3 { margin: 0 0 10px; }
 .workshop-prompt { margin: 5px 0 10px; font-size: clamp(26px, 8vw, 40px); }
-.workshop-prompt button { font-size: 16px; }
 .workshop-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .workshop-options button { font-size: clamp(16px, 5vw, 22px); }
 .workshop-options button[data-result="wrong"] { border-color: #ba5956; background: #fcecea; color: #a62828; }

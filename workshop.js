@@ -201,11 +201,8 @@ function renderWorkshopRecognition(questions, lesson, mode) {
   function showQuestion(round, index, retry = false) {
     const question = round[index];
     const { listening, entry, word, position, audio, answer, options } = question;
-    let progress = `第 ${index + 1} / ${round.length} 题`;
-    if (mode === "learn") {
-      const entries = retry ? [...new Set(round.map(item => item.entry))] : lesson.recognition;
-      progress = characterProgress(entry, entries);
-    }
+    const entries = retry ? [...new Set(round.map(item => item.entry))] : lesson.recognition;
+    const progress = characterProgress(entry, entries);
     body.innerHTML = `
       <div class="workshop-round">
         <p class="workshop-progress">${retry ? "错题重练 · " : ""}${progress}</p>
@@ -228,9 +225,9 @@ function renderWorkshopRecognition(questions, lesson, mode) {
     if (listening) {
       title.textContent = word === entry.text ? "听读音，选出对应的字" : `听例词，选出第 ${position + 1} 个字`;
       const speak = document.createElement("button");
-      speak.className = "secondary";
+      speak.className = "playback-button";
       speak.type = "button";
-      speak.textContent = word === entry.text ? "听读音" : "听例词";
+      speak.textContent = word === entry.text ? "🔊 听读音" : "🔊 听例词";
       speak.addEventListener("click", () => read({ text: word, pinyin: audio }));
       prompt.append(speak);
     } else {

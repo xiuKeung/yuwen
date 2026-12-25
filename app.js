@@ -633,7 +633,7 @@ function renderDictationReview(words) {
       </div>
       <div class="dictation-controls">
         <button type="button" id="previous-word">上一个</button>
-        <button type="button" id="speak">🔊 听读</button>
+        <button type="button" id="speak" class="playback-button">🔊 听读</button>
         <button type="button" id="next-word">下一个</button>
       </div>
       <span id="word-feedback" class="feedback" role="status"></span>
@@ -693,7 +693,7 @@ function renderDictation(words, retry = false) {
       <p id="word-progress" role="status"></p>
       <div class="dictation-controls">
         <button type="button" id="previous-word" disabled>上一个</button>
-        <button type="button" id="speak">🔊 再听一遍</button>
+        <button type="button" id="speak" class="playback-button">🔊 再听一遍</button>
         <button type="button" id="next-word" disabled>下一个</button>
       </div>
       <span id="word-feedback" class="feedback" role="status"></span>
@@ -984,13 +984,18 @@ function revealUnit(label, behavior = "auto", includeNeighbor = false) {
   const inset = 3;
   const left = button.left - viewport.left - inset;
   const right = button.right - viewport.right + inset;
-  let distance = 0;
-  if (left < 0) {
-    const neighbor = includeNeighbor && label.previousElementSibling?.getBoundingClientRect();
-    distance = neighbor ? Math.max(neighbor.left - viewport.left - inset, right) : left;
-  } else if (right > 0) {
-    const neighbor = includeNeighbor && label.nextElementSibling?.getBoundingClientRect();
-    distance = neighbor ? Math.min(neighbor.right - viewport.right + inset, left) : right;
+  let distance = left < 0 ? left : Math.max(0, right);
+  if (includeNeighbor) {
+    const previous = label.previousElementSibling?.getBoundingClientRect() ?? button;
+    const next = label.nextElementSibling?.getBoundingClientRect() ?? button;
+    const revealLeft = previous.left - viewport.left - inset;
+    const revealRight = next.right - viewport.right + inset;
+    // On narrow screens, reveal the neighbor on the tapped side while keeping the selection visible.
+    if (revealRight > 0 && (revealLeft >= 0 || button.right + button.left >= viewport.right + viewport.left)) {
+      distance = Math.min(revealRight, Math.max(0, left));
+    } else if (revealLeft < 0) {
+      distance = Math.max(revealLeft, Math.min(0, right));
+    }
   }
   if (distance) unitOptions.scrollBy({ left: distance, behavior });
 }
