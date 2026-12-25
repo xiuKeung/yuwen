@@ -156,7 +156,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 172px;
+  justify-content: center;
   text-align: center;
   padding: 15px 10px 12px;
   background: linear-gradient(var(--tint), var(--surface) 68%);
@@ -183,8 +183,8 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
 }
 .type { font-size: 12px; font-weight: 750; color: var(--green); }
 .card-title { display: block; margin-top: 9px; font-size: 17px; font-weight: 850; }
-.card-detail { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; padding: 4px 0 10px; }
-.card-status { display: block; margin-top: auto; padding: 5px 11px; border-radius: 8px; color: #fff; background: var(--green); font-size: 12px; font-weight: 750; }
+.card-detail { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; padding-top: 4px; }
+.card-status { display: block; margin-top: 6px; padding: 5px 11px; border-radius: 8px; color: #fff; background: var(--green); font-size: 12px; font-weight: 750; }
 .card:disabled { color: #555f59; background: #e9ece6; border-color: #dde2db; box-shadow: none; }
 .card:disabled .icon { color: #5e6962; background: #f2f3ef; box-shadow: none; }
 .card:disabled .card-status { color: #505953; background: #dde2da; }
@@ -240,7 +240,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   .unit-option span { font-size: 12px; min-height: 43px; }
   .missions { margin-top: 19px; }
   .cards { gap: 9px; }
-  .card { min-height: 156px; padding: 12px 8px; }
+  .card { padding: 12px 8px; }
 }
 
 :is(.dictation, .pronunciation, .workshop) .dialog-header { position: relative; justify-content: center; text-align: center; padding-inline: 46px; }
@@ -304,11 +304,13 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   padding: 6px 10px;
   font-weight: 700;
 }
+.target-character, .workshop-single-character {
+  color: var(--green);
+  font-size: 1.2em;
+}
 .target-character {
   padding-inline: 3px;
   background: #e1eddc;
-  color: var(--green);
-  font-size: 1.2em;
 }
 .answer-list { margin: 0 0 14px; padding-inline-start: 24px; }
 .answer-list li {
@@ -517,6 +519,18 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .review-word strong { display: block; font-size: clamp(34px, 8vw, 56px); }
 .review-word span { display: block; color: var(--muted); font-size: 23px; }
 
+/* Keep the same frame as recognition moves between word cards and questions. */
+#station[open]:has(.word-study, .recognition-status) {
+  display: flex;
+  flex-direction: column;
+  height: min(35.5rem, 88vh);
+  height: min(35.5rem, 88dvh);
+}
+#station-body:has(.word-study, .recognition-status) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+}
 .workshop-setup, .workshop-round { width: min(100%, 340px); margin-inline: auto; }
 .workshop-setup { display: grid; gap: 13px; }
 .workshop-setup fieldset, .workshop-round fieldset {
@@ -533,6 +547,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   font-weight: 750;
 }
 .workshop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.workshop-paths { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .workshop-setup .primary { width: 100%; }
 .workshop-progress { color: var(--muted); font-size: 14px; font-weight: 750; }
 .workshop-round h3 { margin: 0 0 10px; }
@@ -732,7 +747,7 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .workshop-examples small { display: block; font-weight: normal; }
 .word-study { text-align: center; }
 .word-study-page { padding: 22px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-.word-study-character { display: grid; justify-items: center; gap: 4px; }
+.word-study-character { margin: 0 auto; padding: 4px 12px; border: 0; background: transparent; color: inherit; display: grid; justify-items: center; gap: 4px; }
 .word-study-character small { color: var(--green); font-size: 1.15rem; font-weight: 500; }
 .word-study-character strong { font: 600 clamp(4rem, 17vw, 5.5rem)/1.15 "Songti SC", "SimSun", serif; }
 .word-study-caption { margin: 18px 0 10px; color: var(--muted); font-size: .88rem; }

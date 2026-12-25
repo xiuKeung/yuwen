@@ -1,11 +1,11 @@
 "use strict";
 
 const stations = [
-  { id: "copy", name: "生字工坊", type: "生字", icon: "认", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
+  { id: "copy", name: "生字工坊", type: "生字", icon: "认", tint: "#f8edc9", summary: "认生字、读词组、学写字" },
   { id: "dictation", name: "词语听写", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
   { id: "review", name: "多音字练习", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
   { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" },
-  { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "练", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" }
+  { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "玩", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" }
 ];
 
 const storageKey = "zizidao.unit-practice.v1";
@@ -78,7 +78,6 @@ function renderMap() {
   cardList.replaceChildren(...stations.map(station => {
     const card = document.createElement("button");
     const exercises = currentUnit()[station.id];
-    const status = !exercises ? "待实现" : !exercises.length ? "待添加题目" : "进入关卡";
     card.className = "card";
     card.type = "button";
     card.disabled = !exercises?.length;
@@ -87,7 +86,7 @@ function renderMap() {
       <span class="card-top"><span class="icon" aria-hidden="true">${station.icon}</span></span>
       <span class="card-title">${station.name}</span>
       <span class="card-detail">${station.summary}</span>
-      <span class="card-status">${status}</span>`;
+      ${card.disabled ? `<span class="card-status">${exercises ? "待添加题目" : "待实现"}</span>` : ""}`;
     card.addEventListener("click", () => openStation(station));
     return card;
   }));

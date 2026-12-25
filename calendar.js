@@ -159,9 +159,16 @@ const practiceCalendar = (() => {
       recordsContainer.append(empty);
       return;
     }
+    const groups = new Map();
     for (const [activity, label] of Object.entries(activityLabels)) {
-      const group = daily.filter(entry => entry.activity === activity);
-      if (!group.length) continue;
+      for (const entry of daily.filter(record => record.activity === activity)) {
+        const isRecognitionMode = activity === "recognition" && ["学一遍", "复习本课"].includes(entry.source);
+        const groupLabel = isRecognitionMode ? `生字工坊 · ${entry.source}` : label;
+        if (!groups.has(groupLabel)) groups.set(groupLabel, []);
+        groups.get(groupLabel).push(entry);
+      }
+    }
+    for (const [label, group] of groups) {
       const heading = document.createElement("h3");
       heading.textContent = `${label} · ${group.length} 次`;
       const list = document.createElement("ul");
@@ -170,7 +177,8 @@ const practiceCalendar = (() => {
         const title = document.createElement("strong");
         title.textContent = `${entry.unit} · ${entry.lessons.join("、")}`;
         const detail = document.createElement("span");
-        detail.textContent = [entry.time, entry.course, entry.source, `${entry.count} 题`].filter(Boolean).join(" · ");
+        const source = label === `生字工坊 · ${entry.source}` ? "" : entry.source;
+        detail.textContent = [entry.time, entry.course, source, `${entry.count} 题`].filter(Boolean).join(" · ");
         item.append(title, detail);
         if (entry.charactersPracticed?.length) {
           const words = document.createElement("span");

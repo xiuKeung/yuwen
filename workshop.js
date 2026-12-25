@@ -6,7 +6,10 @@ function renderWorkshopSetup(unit) {
     <form class="workshop-setup">
       <fieldset>
         <legend>识字表</legend>
-        <button class="primary" type="submit" value="recognition">识字练习</button>
+        <div class="workshop-paths">
+          <button class="primary" type="submit" value="learn">学一遍</button>
+          <button class="primary" type="submit" value="review">复习本课</button>
+        </div>
       </fieldset>
       <fieldset>
         <legend>写字表</legend>
@@ -19,7 +22,7 @@ function renderWorkshopSetup(unit) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const lesson = selected();
-    const mode = event.submitter?.value || "recognition";
+    const mode = event.submitter?.value || "learn";
     document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     if (mode === "write") {
       pinyinPlayback.prepare().catch(() => {});
@@ -52,8 +55,11 @@ function renderWorkshopSetup(unit) {
       body.textContent = "本课暂无识字表生字。";
       return;
     }
-    startPracticeRecord("recognition", [lesson], questions.length, "识字表");
-    renderWorkshopRecognition(questions, lesson);
+    const modeLabel = mode === "review" ? "复习本课" : "学一遍";
+    document.querySelector("#station-title").textContent = modeLabel;
+    startPracticeRecord("recognition", [lesson], questions.length, modeLabel);
+    pinyinPlayback.prepare().catch(() => {});
+    renderWorkshopRecognition(questions, lesson, mode);
   });
 }
 
@@ -96,7 +102,7 @@ function renderWorkshopWordUsage(entry, examples, progress, nextLabel, onNext) {
   body.innerHTML = `<section class="workshop-round word-study">
     <p class="workshop-progress">${progress}</p>
     <div class="word-study-page">
-      <h3 class="word-study-character" tabindex="-1"><small></small><strong></strong></h3>
+      <button type="button" class="word-study-character"><small></small><strong></strong></button>
       <p class="word-study-caption">点词语，听读音</p>
       <div class="workshop-examples"></div>
     </div>
@@ -111,7 +117,18 @@ function renderWorkshopWordUsage(entry, examples, progress, nextLabel, onNext) {
     if (!dialog.open || !feedback.isConnected || index >= examples.length) return;
     read(examples[index], () => readExample(index + 1));
   }
-  const autoRead = window.setTimeout(() => readExample(0), 200);
+  const character = body.querySelector(".word-study-character");
+  character.setAttribute("aria-label", `听读「${entry.text}」`);
+  body.querySelector(".word-study-caption").hidden = !examples.length;
+  const autoRead = window.setTimeout(() => {
+    if (!dialog.open || !feedback.isConnected) return;
+    if (examples.length) readExample(0);
+    else read(entry);
+  }, 200);
+  character.onclick = () => {
+    window.clearTimeout(autoRead);
+    read(entry);
+  };
   addWorkshopWordButtons(body.querySelector(".workshop-examples"), examples, example => {
     window.clearTimeout(autoRead);
     read(example);
@@ -123,7 +140,7 @@ function renderWorkshopWordUsage(entry, examples, progress, nextLabel, onNext) {
     pinyinPlayback.stop();
     onNext();
   };
-  body.querySelector("h3").focus();
+  character.focus();
 }
 
 function shuffleWorkshopOptions(values) {
@@ -160,15 +177,38 @@ function workshopRecognitionQuestions(lesson, examples, listening) {
   });
 }
 
-function renderWorkshopRecognition(questions, lesson) {
+function renderWorkshopRecognition(questions, lesson, mode) {
   const mistakes = new Map();
 
-  function showQuestion(round, index = 0, retry = false) {
+  function characterProgress(entry, entries) {
+    return `第 ${entries.indexOf(entry) + 1} / ${entries.length} 个字`;
+  }
+
+  function showCard(index, label, next) {
+    const entry = questions[index].entry;
+    const progress = characterProgress(entry, lesson.recognition);
+    renderWorkshopWordUsage(entry, workshopExamples(lesson, entry), progress, label, next);
+  }
+
+  function startFirstRoundQuestion(index) {
+    if (mode === "learn" && questions[index].listening) {
+      showCard(index, "练一下", () => showQuestion(questions, index));
+    } else {
+      showQuestion(questions, index);
+    }
+  }
+
+  function showQuestion(round, index, retry = false) {
     const question = round[index];
     const { listening, entry, word, position, audio, answer, options } = question;
+    let progress = `第 ${index + 1} / ${round.length} 题`;
+    if (mode === "learn") {
+      const entries = retry ? [...new Set(round.map(item => item.entry))] : lesson.recognition;
+      progress = characterProgress(entry, entries);
+    }
     body.innerHTML = `
       <div class="workshop-round">
-        <p class="workshop-progress">${retry ? "错题重练 · " : ""}第 ${index + 1} / ${round.length} 题</p>
+        <p class="workshop-progress">${retry ? "错题重练 · " : ""}${progress}</p>
         <fieldset>
           <legend tabindex="-1"></legend>
           <div class="workshop-prompt"></div>
@@ -201,7 +241,7 @@ function renderWorkshopRecognition(questions, lesson) {
           continue;
         }
         const target = document.createElement("strong");
-        target.className = "target-character";
+        target.className = word === entry.text ? "workshop-single-character" : "target-character";
         target.textContent = character;
         prompt.append(target);
       }
@@ -236,15 +276,14 @@ function renderWorkshopRecognition(questions, lesson) {
           if (!dialog.open || !feedback.isConnected) return;
           pinyinPlayback.stop();
           function advance() {
-            if (hasNext) showQuestion(round, index + 1, retry);
+            if (hasNext && !retry) startFirstRoundQuestion(index + 1);
+            else if (hasNext) showQuestion(round, index + 1, true);
             else if (!retry && mistakes.size) showQuestion([...mistakes.keys()], 0, true);
             else showResult();
           }
-          const examples = !retry && !listening ? workshopExamples(lesson, entry) : [];
-          if (examples.length) {
-            const progress = `第 ${(index + 1) / 2} / ${lesson.recognition.length} 个字`;
-            const label = hasNext ? "下一个字" : mistakes.size ? "进入错题重练" : "查看结果";
-            renderWorkshopWordUsage(entry, examples, progress, label, advance);
+          if (mode === "review" && !retry && !listening &&
+              (mistakes.has(question) || mistakes.has(round[index - 1]))) {
+            showCard(index, hasNext ? "下一个字" : "进入错题重练", advance);
           } else {
             advance();
           }
@@ -272,7 +311,7 @@ function renderWorkshopRecognition(questions, lesson) {
     finish.focus();
   }
 
-  showQuestion(questions);
+  startFirstRoundQuestion(0);
 }
 
 function renderWorkshopWriting(lesson) {
