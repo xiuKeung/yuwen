@@ -1,11 +1,11 @@
 "use strict";
 
 const stations = [
-  { id: "copy", name: "生字工坊", type: "生字", icon: "写", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
+  { id: "copy", name: "生字工坊", type: "生字", icon: "认", tint: "#f8edc9", summary: "认字、选拼音、写字练习" },
   { id: "dictation", name: "词语听写", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
   { id: "review", name: "多音字练习", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
   { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" },
-  { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "泡", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" }
+  { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "练", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" }
 ];
 
 const storageKey = "zizidao.unit-practice.v1";

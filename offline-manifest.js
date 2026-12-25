@@ -3,7 +3,7 @@ const offlineHashes = {
   "index.html": "6f0326cef3e12a77023c6bc6bae3f964ebaebc8ebcc09a1617ef3ffb1c54575f",
   "styles.css": "d8c5fb462bbe719a201cf13eb94cd9c24308b1f55003c2c571f6465cf5824539",
   "resources.js": "0ea59b6b14b54821065875665f2f84bcac015a4cefa1fb9b32076e226c805f1c",
-  "app.js": "bf2b62dca0058b5cf94243f89af6dfa15ae0264460dcebcc4a930f6a627d744a",
+  "app.js": "de1a753ac94409616856896ed64e11786cbb90d513f14d35ec916d689d17a331",
   "workshop-words.js": "92dc3e54fbde6c7821fba147e5689f52d68ef2574beace234ad120415c92ee3c",
   "workshop.js": "90479a2cd794b45495c24734342b404176dc42ceda8b8ecff1b1e54d2747816f",
   "workshop-handwriting.js": "062e8f133df9081036b06c074805c6c1721b6f759707943ed7bd840424a818f5",
