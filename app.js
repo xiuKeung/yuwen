@@ -206,12 +206,23 @@ function renderTextbookRows(container, lessons, key, unitId, read, removeWord, m
 }
 
 function vocabularyForm(unitId, lessons, onSave) {
+  return wordEntryForm({
+    lessons,
+    hasWord: (text, lesson) => lessonWords(unitId, lesson).some(entry => entry.text === text),
+    saveWord(entry, lesson) {
+      localStorage.setItem(extraWordsKey(unitId, lesson), JSON.stringify([...extraLessonWords(unitId, lesson), entry]));
+      onSave();
+    }
+  });
+}
+
+function wordEntryForm({ lessons = [], hasWord, saveWord }) {
   const form = document.createElement("form");
   form.className = "vocabulary-form";
   form.innerHTML = `
-    <p>添加补充词语</p>
+    <p>${lessons.length ? "添加补充词语" : "添加自由练习词语"}</p>
     <div class="vocabulary-fields">
-      <label>课次<select name="lesson"></select></label>
+      ${lessons.length ? '<label>课次<select name="lesson"></select></label>' : ""}
       <label>词语<input name="word" placeholder="如：连忙" required></label>
       <label>拼音（可修改）<input name="pinyin" placeholder="输入词语后自动生成"></label>
       <button class="secondary" type="submit">添加词语</button>
@@ -252,34 +263,33 @@ function vocabularyForm(unitId, lessons, onSave) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     clearTimeout(successTimer);
-    const lesson = lessons.find(item => item.id === lessonSelect.value);
+    const lesson = lessons.find(item => item.id === lessonSelect?.value);
     const text = readWordInput();
     if (!isChineseWord(text)) {
       feedback.textContent = "请输入中文词语。";
       return;
     }
-    if (lessonWords(unitId, lesson).some(entry => entry.text === text)) {
-      feedback.textContent = `${lessonLabel(lesson)}已有「${text}」。`;
+    if (hasWord(text, lesson)) {
+      feedback.textContent = `${lesson ? lessonLabel(lesson) : "自由词单"}已有「${text}」。`;
       return;
     }
     const pinyin = pinyinInput.value.trim().normalize("NFC").replace(/\s+/g, " ") || await suggestPinyin(text);
-    if (readWordInput() !== text || lesson.id !== lessonSelect.value || !form.isConnected) return;
-    if (!pinyin || /\p{Script=Han}/u.test(pinyin)) {
+    if (readWordInput() !== text || lesson?.id !== lessonSelect?.value || !form.isConnected) return;
+    if (!pinyin || pinyinPlayback.codes(pinyin).some(code => !code)) {
       feedback.textContent = "请在拼音栏填写或核对这个词的拼音。";
       pinyinInput.focus();
       return;
     }
     try {
-      const entries = [...extraLessonWords(unitId, lesson), { text, pinyin }];
-      localStorage.setItem(extraWordsKey(unitId, lesson), JSON.stringify(entries));
+      if (hasWord(text, lesson)) return;
+      saveWord({ text, pinyin }, lesson);
     } catch {
       feedback.textContent = "浏览器暂时无法保存，请检查存储设置后重试。";
       return;
     }
     wordInput.value = "";
     pinyinInput.value = "";
-    onSave();
-    feedback.textContent = `「${text}」已加入${lessonLabel(lesson)}的词语听写。`;
+    feedback.textContent = `「${text}」已加入${lesson ? lessonLabel(lesson) + "的词语听写" : "自由词单"}。`;
     successTimer = setTimeout(() => { feedback.textContent = ""; }, 3000);
     wordInput.focus();
   });
@@ -358,6 +368,12 @@ bookSearch.addEventListener("compositionend", () => {
   bookSearch.dispatchEvent(new Event("input"));
 });
 
+document.querySelector("#book-back-top").addEventListener("click", () => {
+  document.querySelector("#book-title").focus({ preventScroll: true });
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+});
+
 function renderBook(hasContent, courseLabel) {
   const page = document.querySelector("#book-view");
   const navigation = document.querySelector("#book-navigation");
@@ -422,7 +438,10 @@ function renderBook(hasContent, courseLabel) {
   showResults();
 }
 
-function setFinishAvailable(available) {
+let returnAfterPractice;
+
+function setFinishAvailable(available, onFinish) {
+  returnAfterPractice = available ? onFinish : undefined;
   finish.disabled = !available;
   finishActions.hidden = !available;
 }
@@ -526,8 +545,9 @@ function renderDictationSetup(unit) {
     <form class="dictation-setup">
       <fieldset class="dictation-modes">
         <legend class="sr-only">练习模式</legend>
-        <label><input class="sr-only" type="radio" name="dictation-mode" value="dictation" checked><span>正式听写</span></label>
-        <label><input class="sr-only" type="radio" name="dictation-mode" value="review"><span>复习模式</span></label>
+        <label><input class="sr-only" type="radio" name="dictation-mode" value="dictation" checked><span>听写</span></label>
+        <label><input class="sr-only" type="radio" name="dictation-mode" value="review"><span>复习</span></label>
+        <label><input class="sr-only" type="radio" name="dictation-mode" value="free"><span>自由模式</span></label>
       </fieldset>
       <div class="dictation-field">
         <span id="dictation-lesson-label">选课</span>
@@ -544,7 +564,14 @@ function renderDictationSetup(unit) {
         </details>
       </div>
       <button class="primary" type="submit">进入听写</button>
-    </form>`;
+    </form>
+    <section class="free-dictation" aria-label="自由词单" hidden>
+      <ul class="free-dictation-words"></ul>
+      <div class="workshop-actions">
+        <button class="primary" type="button" data-free-practice="dictation">进入听写</button>
+        <button class="primary" type="button" data-free-practice="review">进入复习</button>
+      </div>
+    </section>`;
   const form = body.querySelector("form");
   const modes = form.querySelector(".dictation-modes");
   const isReviewMode = () => modes.querySelector(":checked").value === "review";
@@ -571,22 +598,103 @@ function renderDictationSetup(unit) {
   );
   updateSources();
   closePickersOnOutsidePress(form);
-  modes.addEventListener("change", () => {
+  const free = body.querySelector(".free-dictation");
+  const fields = form.querySelectorAll(".dictation-field");
+  const freeMode = () => modes.querySelector(":checked").value === "free";
+  function updateMode() {
+    const isFree = freeMode();
+    for (const field of fields) field.hidden = isFree;
+    start.hidden = isFree;
+    free.hidden = !isFree;
     start.textContent = isReviewMode() ? "进入复习" : "进入听写";
-  });
+    document.querySelector("#station-type").textContent = isFree
+      ? "自由模式"
+      : `${unit.name} · ${lessonLabel(selectedLesson())} · 听写`;
+  }
+  modes.addEventListener("change", updateMode);
   form.addEventListener("submit", event => {
     event.preventDefault();
-    pinyinPlayback.prepare().catch(() => {});
-    pinyinPlayback.stop();
+    if (freeMode()) return;
     const lesson = selectedLesson();
     const writing = sourceSelect.value === "writing";
     const words = writing ? writingPrompts(lesson) : lessonWords(unitId, lesson);
-    const review = isReviewMode();
-    startPracticeRecord(review ? "review" : "dictation", [lesson], words.length, writing ? "写字表" : "词语表");
-    if (review) renderDictationReview(words);
-    else renderDictation(words);
-    body.querySelector("#speak").focus();
+    startDictationPractice(isReviewMode(), words, [lesson], writing ? "写字表" : "词语表");
   });
+  setupFreeDictation(free);
+}
+
+function startDictationPractice(review, words, lessons, source) {
+  if (!words.length) return;
+  pinyinPlayback.prepare().catch(() => {});
+  pinyinPlayback.stop();
+  startPracticeRecord(review ? "review" : "dictation", lessons, words.length, source);
+  if (!lessons.length) activePractice.unit = "自由模式";
+  if (review) {
+    const setup = [...body.children];
+    const returnButton = body.querySelector(lessons.length
+      ? ".dictation-setup button[type=submit]"
+      : '[data-free-practice="review"]');
+    renderDictationReview(words, () => {
+      body.replaceChildren(...setup);
+      returnButton.focus();
+    });
+  } else {
+    renderDictation(words);
+  }
+  body.querySelector("#speak").focus();
+}
+
+function setupFreeDictation(panel) {
+  const key = "zizidao.free-dictation.v1";
+  let words = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    if (Array.isArray(saved)) words = saved.filter(word => typeof word?.text === "string" && typeof word.pinyin === "string");
+  } catch {
+    // The word list can still be used for the current session.
+  }
+  const list = panel.querySelector("ul");
+  const buttons = panel.querySelectorAll("[data-free-practice]");
+  const form = wordEntryForm({
+    hasWord: text => words.some(word => word.text === text),
+    saveWord: word => updateWords([...words, word])
+  });
+  panel.prepend(form);
+  function updateWords(next) {
+    words = next;
+    try {
+      localStorage.setItem(key, JSON.stringify(words));
+    } catch {
+      // Keep the word list available until the page is closed.
+    }
+    renderWords();
+  }
+  function renderWords() {
+    list.replaceChildren();
+    list.hidden = !words.length;
+    for (const word of words) {
+      const row = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `${word.text} · ${word.pinyin}`;
+      const remove = document.createElement("button");
+      remove.className = "secondary";
+      remove.type = "button";
+      remove.textContent = "删除";
+      remove.setAttribute("aria-label", `删除「${word.text}」`);
+      remove.onclick = () => {
+        if (!window.confirm(`从自由词单删除「${word.text}」？`)) return;
+        updateWords(words.filter(item => item !== word));
+        form.elements.namedItem("word").focus();
+      };
+      row.append(label, remove);
+      list.append(row);
+    }
+    for (const button of buttons) button.disabled = !words.length;
+  }
+  for (const button of buttons) {
+    button.onclick = () => startDictationPractice(button.dataset.freePractice === "review", words, [], "自由词单");
+  }
+  renderWords();
 }
 
 function writingPrompts(lesson) {
@@ -622,7 +730,7 @@ function createWordReader(feedback, isOpen = () => dialog.open) {
   };
 }
 
-function renderDictationReview(words) {
+function renderDictationReview(words, onFinish) {
   setFinishAvailable(false);
   body.innerHTML = `
     <p>听一听，看着屏幕，在纸上写字词和拼音。</p>
@@ -675,8 +783,9 @@ function renderDictationReview(words) {
   next.addEventListener("click", () => {
     if (index === words.length - 1) {
       window.clearTimeout(autoRead);
+      pinyinPlayback.stop();
       document.querySelector("#announcement").textContent = `复习完成。${finishPracticeRecord()}`;
-      dialog.close();
+      onFinish();
       return;
     }
     index += 1;
@@ -1026,7 +1135,8 @@ finish.addEventListener("click", () => {
   document.querySelector("#announcement").textContent = earned
     ? `获得一颗星！${storageMessage}${historyMessage}`
     : `练习完成。${storageMessage}${historyMessage}`;
-  dialog.close();
+  if (returnAfterPractice) returnAfterPractice();
+  else dialog.close();
 });
 
 dialog.addEventListener("cancel", event => event.preventDefault());

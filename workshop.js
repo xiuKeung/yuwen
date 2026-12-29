@@ -23,7 +23,11 @@ function renderWorkshopSetup(unit) {
     event.preventDefault();
     const lesson = selected();
     const mode = event.submitter?.value || "learn";
-    document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
+    const title = document.querySelector("#station-title");
+    const subtitle = document.querySelector("#station-type");
+    const setupTitle = title.textContent;
+    const setupSubtitle = subtitle.textContent;
+    subtitle.textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     if (mode === "write") {
       pinyinPlayback.prepare().catch(() => {});
       const buttons = form.querySelectorAll("button, select, input");
@@ -56,10 +60,18 @@ function renderWorkshopSetup(unit) {
       return;
     }
     const modeLabel = mode === "review" ? "复习本课" : "学一遍";
-    document.querySelector("#station-title").textContent = modeLabel;
+    title.textContent = modeLabel;
     startPracticeRecord("recognition", [lesson], questions.length, modeLabel);
     pinyinPlayback.prepare().catch(() => {});
-    renderWorkshopRecognition(questions, lesson, mode);
+    const returnToSetup = mode === "review" ? () => {
+      pinyinPlayback.stop();
+      setFinishAvailable(false);
+      title.textContent = setupTitle;
+      subtitle.textContent = setupSubtitle;
+      body.replaceChildren(form);
+      form.querySelector('button[value="review"]').focus();
+    } : undefined;
+    renderWorkshopRecognition(questions, lesson, mode, returnToSetup);
   });
 }
 
@@ -177,7 +189,7 @@ function workshopRecognitionQuestions(lesson, examples, listening) {
   });
 }
 
-function renderWorkshopRecognition(questions, lesson, mode) {
+function renderWorkshopRecognition(questions, lesson, mode, returnToSetup) {
   const mistakes = new Map();
 
   function characterProgress(entry, entries) {
@@ -304,7 +316,7 @@ function renderWorkshopRecognition(questions, lesson, mode) {
         <h3>识字练习完成</h3>
         <p>首轮答对 ${questions.length - mistakes.size} / ${questions.length} 题。</p>
       </div>`;
-    setFinishAvailable(true);
+    setFinishAvailable(true, returnToSetup);
     finish.focus();
   }
 

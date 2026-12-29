@@ -3,7 +3,7 @@
 const practiceCalendar = (() => {
   const keyPrefix = "zizidao.practice-history.v1:";
   const unsaved = [];
-  const activityLabels = { bubbles: "汉字泡泡", repair: "汉字修理铺", dictionary: "查字典闯关", dictation: "正式听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
+  const activityLabels = { bubbles: "汉字泡泡", repair: "汉字修理铺", dictionary: "查字典闯关", dictation: "听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
   const dateLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short" });
   const monthLabel = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" });
   const daysContainer = document.querySelector("#calendar-days");
@@ -175,7 +175,7 @@ const practiceCalendar = (() => {
       for (const entry of group) {
         const item = document.createElement("li");
         const title = document.createElement("strong");
-        title.textContent = `${entry.unit} · ${entry.lessons.join("、")}`;
+        title.textContent = [entry.unit, entry.lessons.join("、")].filter(Boolean).join(" · ");
         const detail = document.createElement("span");
         const source = label === `生字工坊 · ${entry.source}` ? "" : entry.source;
         detail.textContent = [entry.time, entry.course, source, `${entry.count} 题`].filter(Boolean).join(" · ");
