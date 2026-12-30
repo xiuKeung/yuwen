@@ -22,6 +22,7 @@ function renderDictionarySetup(unit) {
   form.onsubmit = event => {
     event.preventDefault();
     const lesson = selected();
+    enterStationPractice(form.querySelector(".primary"));
     document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     const chars = shuffleWorkshopOptions(dictionaryCharacters(lesson)).slice(0, 3);
     const entries = [...lesson.writing, ...lesson.recognition];

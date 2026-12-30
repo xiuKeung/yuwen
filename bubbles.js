@@ -51,10 +51,9 @@ function renderBubbleSetup() {
     <button class="primary">开始打泡泡</button></form>`;
   const form = body.querySelector("form");
   const selected = addLessonPicker(form, currentUnit().lessons, preview);
-  let questions;
   function preview() {
     const lesson = selected();
-    questions = bubbleQuestions(lesson);
+    const questions = bubbleQuestions(lesson);
     const count = bubbleEntries(lesson).length;
     form.querySelector(".bubble-count").textContent = `本课 ${count} 个字 · ${questions.length} 次挑战`;
   }
@@ -62,6 +61,8 @@ function renderBubbleSetup() {
   form.onsubmit = event => {
     event.preventDefault();
     const lesson = selected();
+    const questions = bubbleQuestions(lesson);
+    enterStationPractice(form.querySelector(".primary"));
     startPracticeRecord("bubbles", [lesson], questions.length, "认偏旁 · 看拼音认字 · 看字认拼音");
     activePractice.charactersPracticed = bubbleEntries(lesson).map(entry => entry.text);
     document.querySelector("#station-type").textContent = `${currentUnit().name} · ${lessonLabel(lesson)}`;
@@ -235,8 +236,8 @@ function playBubbleRound(questions) {
     setTimeout(() => {
       if (!board.isConnected || !dialog.open) return;
       if (!done) return show();
-      body.innerHTML = `<div class="bubble-result"><h3>本课泡泡挑战完成！</h3>${learnedRadical ? `<p>${learnedRadical}</p>` : ""}<p>已完成 ${questions.length} 题${notice}</p><button class="primary">再玩一局</button></div>`;
-      body.querySelector("button").onclick = renderBubbleSetup;
+      body.innerHTML = `<div class="bubble-result"><h3>本课泡泡挑战完成！</h3>${learnedRadical ? `<p>${learnedRadical}</p>` : ""}<p>已完成 ${questions.length} 题${notice}</p><button class="primary">返回选课</button></div>`;
+      body.querySelector("button").onclick = stationPractice;
       body.querySelector("button").focus();
     }, 220);
   }

@@ -25,9 +25,7 @@ function renderWorkshopSetup(unit) {
     const mode = event.submitter?.value || "learn";
     const title = document.querySelector("#station-title");
     const subtitle = document.querySelector("#station-type");
-    const setupTitle = title.textContent;
-    const setupSubtitle = subtitle.textContent;
-    subtitle.textContent = `${unit.name} · ${lessonLabel(lesson)}`;
+    const opener = event.submitter || form.querySelector('button[value="learn"]');
     if (mode === "write") {
       pinyinPlayback.prepare().catch(() => {});
       const buttons = form.querySelectorAll("button, select, input");
@@ -48,30 +46,34 @@ function renderWorkshopSetup(unit) {
         return;
       }
       if (!dialog.open || !form.isConnected) return;
+      for (const button of buttons) button.disabled = false;
+      status.remove();
+      let cleanup;
+      enterStationPractice(opener, () => cleanup?.());
+      subtitle.textContent = `${unit.name} · ${lessonLabel(lesson)}`;
       startPracticeRecord("writing", [lesson], lesson.writing.length, "写字表");
-      renderWorkshopWriting(lesson);
+      cleanup = renderWorkshopWriting(lesson);
       return;
     }
     const listening = workshopRecognitionQuestions(lesson, unit.review, true);
     const pinyin = workshopRecognitionQuestions(lesson, unit.review, false);
     const questions = listening.flatMap((question, index) => [question, pinyin[index]]);
     if (!questions.length) {
-      body.textContent = "本课暂无识字表生字。";
+      const status = document.createElement("p");
+      status.className = "feedback";
+      status.setAttribute("role", "status");
+      status.textContent = "本课暂无识字表生字。";
+      form.querySelector(".feedback")?.remove();
+      form.append(status);
       return;
     }
     const modeLabel = mode === "review" ? "复习本课" : "学一遍";
+    enterStationPractice(opener);
+    subtitle.textContent = `${unit.name} · ${lessonLabel(lesson)}`;
     title.textContent = modeLabel;
     startPracticeRecord("recognition", [lesson], questions.length, modeLabel);
     pinyinPlayback.prepare().catch(() => {});
-    const returnToSetup = mode === "review" ? () => {
-      pinyinPlayback.stop();
-      setFinishAvailable(false);
-      title.textContent = setupTitle;
-      subtitle.textContent = setupSubtitle;
-      body.replaceChildren(form);
-      form.querySelector('button[value="review"]').focus();
-    } : undefined;
-    renderWorkshopRecognition(questions, lesson, mode, returnToSetup);
+    renderWorkshopRecognition(questions, lesson, mode);
   });
 }
 
@@ -189,7 +191,7 @@ function workshopRecognitionQuestions(lesson, examples, listening) {
   });
 }
 
-function renderWorkshopRecognition(questions, lesson, mode, returnToSetup) {
+function renderWorkshopRecognition(questions, lesson, mode) {
   const mistakes = new Map();
 
   function characterProgress(entry, entries) {
@@ -281,6 +283,8 @@ function renderWorkshopRecognition(questions, lesson, mode, returnToSetup) {
         feedback.classList.remove("wrong-answer");
         feedback.textContent = listening ? "答对了！" : `答对了！「${entry.text}」读 ${entry.pinyin}。`;
         for (const button of choices.children) button.disabled = true;
+        const showReviewCard = mode === "review" && !retry && !listening;
+        if (showReviewCard) confirmWorkshopReviewExit = true;
         window.setTimeout(() => {
           if (!dialog.open || !feedback.isConnected) return;
           pinyinPlayback.stop();
@@ -290,9 +294,9 @@ function renderWorkshopRecognition(questions, lesson, mode, returnToSetup) {
             else if (!retry && mistakes.size) showQuestion([...mistakes.keys()], 0, true);
             else showResult();
           }
-          if (mode === "review" && !retry && !listening &&
-              (mistakes.has(question) || mistakes.has(round[index - 1]))) {
-            showCard(index, hasNext ? "下一个字" : "进入错题重练", advance);
+          if (showReviewCard) {
+            const label = hasNext ? "下一个字" : mistakes.size ? "进入错题重练" : "查看结果";
+            showCard(index, label, advance);
           } else {
             advance();
           }
@@ -316,7 +320,7 @@ function renderWorkshopRecognition(questions, lesson, mode, returnToSetup) {
         <h3>识字练习完成</h3>
         <p>首轮答对 ${questions.length - mistakes.size} / ${questions.length} 题。</p>
       </div>`;
-    setFinishAvailable(true, returnToSetup);
+    setFinishAvailable(true);
     finish.focus();
   }
 
@@ -342,11 +346,7 @@ function renderWorkshopWriting(lesson) {
     writer?.showCharacter({ duration: 0 });
     writer = undefined;
   }
-  dialog.addEventListener("close", () => {
-    window.clearTimeout(autoRead);
-    stopDemo();
-    stopHandwriting?.();
-  }, { once: true });
+
 
   function showWord(index) {
     stopReading();
@@ -546,4 +546,9 @@ function renderWorkshopWriting(lesson) {
   }
 
   showWord(0);
+  return () => {
+    stopReading();
+    stopDemo();
+    stopHandwriting?.();
+  };
 }

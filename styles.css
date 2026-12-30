@@ -188,7 +188,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
 .card:disabled { color: #555f59; background: #e9ece6; border-color: #dde2db; box-shadow: none; }
 .card:disabled .icon { color: #5e6962; background: #f2f3ef; box-shadow: none; }
 .card:disabled .card-status { color: #505953; background: #dde2da; }
-.course-select, .dictation-picker summary {
+.course-select, .dictation-picker summary, .free-list-manager select {
   appearance: none;
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23215342' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center / 14px no-repeat;
 }
@@ -196,6 +196,10 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
 select { padding: 9px; margin-left: 8px; border: 1px solid #bdc8b5; border-radius: 10px; color: var(--ink); background-color: var(--surface); }
 dialog { width: min(555px, calc(100% - 28px)); max-height: 88vh; padding: 23px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: var(--surface); box-shadow: 0 18px 70px #152b2450; }
 dialog::backdrop { background: #14291f99; }
+#review-exit { width: min(360px, calc(100% - 36px)); }
+#review-exit h2 { margin: 0 0 8px; font-size: 21px; }
+#review-exit p { margin: 0; color: var(--muted); }
+#review-exit .dialog-actions { gap: 8px; flex-wrap: wrap; }
 html:has(#station[open]) { overflow: hidden; overscroll-behavior: none; }
 body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice-scroll-offset, 0); }
 #station { overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
@@ -361,7 +365,17 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .dictation .dialog-header h2 { font-size: clamp(24px, 6vw, 32px); margin: 2px 0 18px; }
 .dictation .dialog-header .close { border: 1px solid #cfddd1; border-radius: 50%; background: #fffef9cc; }
 .dictation-setup { display: grid; gap: 13px; width: min(100%, 320px); margin-inline: auto; }
-.free-dictation { width: min(100%, 320px); margin-inline: auto; }
+.free-dictation { width: min(100%, 320px); margin: 14px auto 0; }
+.free-list-manager, .free-list-name { display: grid; gap: 8px; }
+.free-list-manager label { display: grid; gap: 4px; text-align: start; }
+.free-list-manager :is(select, input) {
+  width: 100%; min-height: 44px; margin: 0; padding: 6px 10px; border: 1px solid var(--line);
+  border-radius: 8px; background-color: var(--surface); color: var(--ink); font: inherit;
+}
+.free-list-manager select { padding-inline: 12px 34px; }
+.free-dictation > .workshop-actions { margin-top: 14px; }
+.free-dictation > .workshop-actions .primary { flex: 1; }
+.free-list-manager > .feedback:empty { display: none; }
 .free-dictation-words { display: grid; gap: 8px; padding: 0; list-style: none; }
 .free-dictation-words li { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start; }
 .free-dictation-words span { overflow-wrap: anywhere; }

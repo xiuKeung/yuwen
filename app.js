@@ -21,6 +21,7 @@ const availableCourse = "2-upper";
 const cardList = document.querySelector("#cards");
 let activeStation;
 let activePractice;
+let confirmWorkshopReviewExit = false;
 let practiceHistory;
 let practiceScrollY = 0;
 
@@ -438,12 +439,32 @@ function renderBook(hasContent, courseLabel) {
   showResults();
 }
 
-let returnAfterPractice;
+let stationPractice;
 
-function setFinishAvailable(available, onFinish) {
-  returnAfterPractice = available ? onFinish : undefined;
+function setFinishAvailable(available) {
   finish.disabled = !available;
   finishActions.hidden = !available;
+}
+
+function enterStationPractice(opener, cleanup) {
+  const setup = [...body.children];
+  const title = document.querySelector("#station-title");
+  const subtitle = document.querySelector("#station-type");
+  const setupTitle = title.textContent;
+  const setupSubtitle = subtitle.textContent;
+  stationPractice = () => {
+    cleanup?.();
+    pinyinPlayback.stop();
+    activePractice = undefined;
+    confirmWorkshopReviewExit = false;
+    stationPractice = undefined;
+    setFinishAvailable(false);
+    title.textContent = setupTitle;
+    subtitle.textContent = setupSubtitle;
+    body.replaceChildren(...setup);
+    dialog.scrollTop = 0;
+    opener.focus({ preventScroll: true });
+  };
 }
 
 function startPracticeRecord(activity, lessons, count, source = "") {
@@ -618,58 +639,157 @@ function renderDictationSetup(unit) {
     const lesson = selectedLesson();
     const writing = sourceSelect.value === "writing";
     const words = writing ? writingPrompts(lesson) : lessonWords(unitId, lesson);
-    startDictationPractice(isReviewMode(), words, [lesson], writing ? "写字表" : "词语表");
+    startDictationPractice(isReviewMode(), words, [lesson], writing ? "写字表" : "词语表", start);
   });
   setupFreeDictation(free);
 }
 
-function startDictationPractice(review, words, lessons, source) {
+function startDictationPractice(review, words, lessons, source, opener) {
   if (!words.length) return;
+  enterStationPractice(opener);
   pinyinPlayback.prepare().catch(() => {});
   pinyinPlayback.stop();
   startPracticeRecord(review ? "review" : "dictation", lessons, words.length, source);
   if (!lessons.length) activePractice.unit = "自由模式";
-  if (review) {
-    const setup = [...body.children];
-    const returnButton = body.querySelector(lessons.length
-      ? ".dictation-setup button[type=submit]"
-      : '[data-free-practice="review"]');
-    renderDictationReview(words, () => {
-      body.replaceChildren(...setup);
-      returnButton.focus();
-    });
-  } else {
-    renderDictation(words);
-  }
+  if (review) renderDictationReview(words);
+  else renderDictation(words);
   body.querySelector("#speak").focus();
 }
 
 function setupFreeDictation(panel) {
-  const key = "zizidao.free-dictation.v1";
-  let words = [];
+  const key = "zizidao.free-dictation.v2";
+  let state = { lists: [], selected: 0 };
   try {
-    const saved = JSON.parse(localStorage.getItem(key) || "[]");
-    if (Array.isArray(saved)) words = saved.filter(word => typeof word?.text === "string" && typeof word.pinyin === "string");
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved?.lists)) {
+      state = saved;
+    } else {
+      const legacy = JSON.parse(localStorage.getItem("zizidao.free-dictation.v1") || "[]");
+      const words = Array.isArray(legacy) ? legacy.filter(word =>
+        typeof word?.text === "string" && typeof word.pinyin === "string") : [];
+      if (words.length) state.lists.push({ name: "原有词单", words });
+      localStorage.setItem(key, JSON.stringify(state));
+    }
   } catch {
-    // The word list can still be used for the current session.
+    // The word lists remain available in the current dialog when storage is unavailable.
   }
   const list = panel.querySelector("ul");
   const buttons = panel.querySelectorAll("[data-free-practice]");
-  const form = wordEntryForm({
-    hasWord: text => words.some(word => word.text === text),
-    saveWord: word => updateWords([...words, word])
-  });
-  panel.prepend(form);
-  function updateWords(next) {
-    words = next;
+  const manager = document.createElement("div");
+  manager.className = "free-list-manager";
+  manager.innerHTML = `
+    <p class="free-list-empty">先新建一张词单，再添加要练习的词语。</p>
+    <label>当前词单<select></select></label>
+    <div class="workshop-actions">
+      <button class="secondary" type="button" data-list-action="new">新建词单</button>
+      <button class="secondary" type="button" data-list-action="rename">重命名</button>
+      <button class="secondary" type="button" data-list-action="delete">删除词单</button>
+    </div>
+    <form class="free-list-name" hidden>
+      <label>词单名称<input name="name" maxlength="40" required></label>
+      <div class="workshop-actions">
+        <button class="primary" type="submit">保存</button>
+        <button class="secondary" type="button" data-list-action="cancel">取消</button>
+      </div>
+    </form>
+    <p class="feedback" role="status"></p>`;
+  const editor = document.createElement("div");
+  panel.prepend(manager, editor);
+  const picker = manager.querySelector("select");
+  const empty = manager.querySelector(".free-list-empty");
+  const nameForm = manager.querySelector("form");
+  const nameInput = nameForm.elements.namedItem("name");
+  const status = manager.querySelector(".feedback");
+  const action = name => manager.querySelector(`[data-list-action="${name}"]`);
+  const current = () => state.lists[state.selected];
+  let namingAction;
+
+  function saveLists() {
+    status.textContent = "";
     try {
-      localStorage.setItem(key, JSON.stringify(words));
+      localStorage.setItem(key, JSON.stringify(state));
     } catch {
-      // Keep the word list available until the page is closed.
+      status.textContent = "浏览器无法保存词单，本次打开期间仍可练习。";
+    }
+  }
+
+  function showList() {
+    picker.replaceChildren(...state.lists.map(({ name }, index) => new Option(name, index)));
+    const hasList = Boolean(current());
+    picker.closest("label").hidden = !hasList;
+    picker.selectedIndex = state.selected;
+    empty.hidden = hasList;
+    action("new").className = hasList ? "secondary" : "primary";
+    action("rename").hidden = action("delete").hidden = !hasList;
+    nameForm.hidden = true;
+    editor.replaceChildren();
+    const wordList = current();
+    if (wordList) {
+      editor.append(wordEntryForm({
+        hasWord: text => wordList.words.some(word => word.text === text),
+        saveWord(word) {
+          wordList.words.push(word);
+          saveLists();
+          renderWords();
+        }
+      }));
     }
     renderWords();
   }
+
+  picker.onchange = () => {
+    state.selected = picker.selectedIndex;
+    saveLists();
+    showList();
+    picker.focus();
+  };
+
+  for (const mode of ["new", "rename"]) {
+    action(mode).onclick = () => {
+      namingAction = mode;
+      status.textContent = "";
+      nameInput.value = mode === "rename" ? current().name : "";
+      nameForm.hidden = false;
+      empty.hidden = true;
+      nameInput.select();
+      nameInput.focus();
+    };
+  }
+  action("cancel").onclick = () => {
+    nameForm.hidden = true;
+    status.textContent = "";
+    empty.hidden = Boolean(current());
+    action(namingAction).focus();
+  };
+  nameForm.onsubmit = event => {
+    event.preventDefault();
+    const name = nameInput.value.trim().normalize("NFC");
+    if (!name || state.lists.some(item => item.name === name &&
+        (namingAction === "new" || item !== current()))) {
+      status.textContent = name ? "已有同名词单，请换一个名称。" : "请输入词单名称。";
+      nameInput.focus();
+      return;
+    }
+    if (namingAction === "rename") {
+      current().name = name;
+    } else {
+      state.selected = state.lists.push({ name, words: [] }) - 1;
+    }
+    saveLists();
+    showList();
+    picker.focus();
+  };
+  action("delete").onclick = () => {
+    if (!window.confirm(`删除词单「${current().name}」及其中的词语？`)) return;
+    state.lists.splice(state.selected, 1);
+    state.selected = Math.max(0, Math.min(state.selected, state.lists.length - 1));
+    saveLists();
+    showList();
+    (current() ? picker : action("new")).focus();
+  };
+
   function renderWords() {
+    const words = current()?.words || [];
     list.replaceChildren();
     list.hidden = !words.length;
     for (const word of words) {
@@ -683,18 +803,23 @@ function setupFreeDictation(panel) {
       remove.setAttribute("aria-label", `删除「${word.text}」`);
       remove.onclick = () => {
         if (!window.confirm(`从自由词单删除「${word.text}」？`)) return;
-        updateWords(words.filter(item => item !== word));
-        form.elements.namedItem("word").focus();
+        current().words = words.filter(item => item !== word);
+        saveLists();
+        renderWords();
+        editor.querySelector('input[name="word"]').focus();
       };
       row.append(label, remove);
       list.append(row);
     }
-    for (const button of buttons) button.disabled = !words.length;
+    buttons[0].parentElement.hidden = !words.length;
   }
   for (const button of buttons) {
-    button.onclick = () => startDictationPractice(button.dataset.freePractice === "review", words, [], "自由词单");
+    button.onclick = () => {
+      const { name, words } = current();
+      startDictationPractice(button.dataset.freePractice === "review", words, [], `词单：${name}`, button);
+    };
   }
-  renderWords();
+  showList();
 }
 
 function writingPrompts(lesson) {
@@ -730,7 +855,7 @@ function createWordReader(feedback, isOpen = () => dialog.open) {
   };
 }
 
-function renderDictationReview(words, onFinish) {
+function renderDictationReview(words) {
   setFinishAvailable(false);
   body.innerHTML = `
     <p>听一听，看着屏幕，在纸上写字词和拼音。</p>
@@ -785,7 +910,7 @@ function renderDictationReview(words, onFinish) {
       window.clearTimeout(autoRead);
       pinyinPlayback.stop();
       document.querySelector("#announcement").textContent = `复习完成。${finishPracticeRecord()}`;
-      onFinish();
+      stationPractice();
       return;
     }
     index += 1;
@@ -961,6 +1086,7 @@ function renderPronunciationOverview(examples) {
     pinyinPlayback.stop();
     const lessonIds = new Set(examples.map(example => example.lessonId));
     const lessons = currentUnit().lessons.filter(lesson => lessonIds.has(lesson.id));
+    enterStationPractice(body.querySelector("#start-pronunciation"));
     startPracticeRecord("pronunciation", lessons, examples.length);
     renderPronunciation(examples);
     body.querySelector("legend").focus();
@@ -1047,6 +1173,7 @@ function renderPronunciation(examples, { index = 0, mistakes = new Set(), retry 
 
 function openStation(station) {
   activeStation = station;
+  stationPractice = undefined;
   activePractice = undefined;
   dialog.classList.toggle("dictation", station.id === "dictation");
   dialog.classList.toggle("pronunciation", station.id === "review");
@@ -1122,6 +1249,7 @@ unitSelect.addEventListener("change", event => {
 finish.addEventListener("click", () => {
   if (!dialog.open || finish.disabled) return;
   const historyMessage = finishPracticeRecord();
+  confirmWorkshopReviewExit = false;
   const key = completionKey(activeStation);
   const earned = !completed.has(key);
   completed.add(key);
@@ -1135,10 +1263,23 @@ finish.addEventListener("click", () => {
   document.querySelector("#announcement").textContent = earned
     ? `获得一颗星！${storageMessage}${historyMessage}`
     : `练习完成。${storageMessage}${historyMessage}`;
-  if (returnAfterPractice) returnAfterPractice();
+  if (stationPractice) stationPractice();
   else dialog.close();
 });
 
+const reviewExit = document.querySelector("#review-exit");
+dialog.querySelector('form[method="dialog"]').addEventListener("submit", event => {
+  if (!stationPractice) return;
+  event.preventDefault();
+  if (confirmWorkshopReviewExit) reviewExit.showModal();
+  else stationPractice();
+});
+reviewExit.querySelector("form").addEventListener("submit", event => {
+  if (event.submitter?.value !== "exit") return;
+  event.preventDefault();
+  reviewExit.close();
+  stationPractice();
+});
 dialog.addEventListener("cancel", event => event.preventDefault());
 window.addEventListener("popstate", () => {
   if (!dialog.open || !practiceHistory || history.state?.zizidaoPractice) return;
@@ -1147,6 +1288,7 @@ window.addEventListener("popstate", () => {
 });
 
 dialog.addEventListener("close", () => {
+  confirmWorkshopReviewExit = false;
   document.documentElement.style.removeProperty("--practice-scroll-offset");
   window.scrollTo({ top: practiceScrollY, behavior: "instant" });
   if (practiceHistory && history.state?.zizidaoPractice) history.back();

@@ -130,6 +130,14 @@
     <div id="station-body"></div>
     <div class="dialog-actions" hidden><button id="finish" class="primary" disabled>完成练习</button></div>
   </dialog>
+  <dialog id="review-exit" aria-labelledby="review-exit-title" aria-describedby="review-exit-description">
+    <h2 id="review-exit-title">退出本次复习？</h2>
+    <p id="review-exit-description">退出后，这次的进度不会保存。</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="primary" value="continue" autofocus>继续复习</button>
+      <button class="secondary" value="exit">退出复习</button>
+    </form>
+  </dialog>
   <dialog id="install-help" aria-labelledby="install-title">
     <div class="dialog-header">
       <h2 id="install-title">添加到主屏幕</h2>
