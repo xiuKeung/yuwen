@@ -151,7 +151,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
   white-space: nowrap;
 }
 .section-link:hover { background: #edf4eb; border-color: #8aaa99; }
-.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .card {
   display: flex;
   flex-direction: column;
@@ -220,7 +220,6 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
 .feedback { display: block; color: var(--green); font-size: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 @media (max-width: 800px) {
-  .cards .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
@@ -781,3 +780,40 @@ button.playback-button {
 .word-study-character strong { font: 600 clamp(4rem, 17vw, 5.5rem)/1.15 "Songti SC", "SimSun", serif; }
 .word-study-caption { margin: 18px 0 10px; color: var(--muted); font-size: .88rem; }
 .word-study-next { width: 100%; margin-top: 16px; }
+
+.word-path { width: min(100%, 390px); margin-inline: auto; }
+.word-path-board {
+  position: relative; display: grid; grid-template-columns: 1fr 2fr 2fr 1fr;
+  align-items: center; min-height: 128px; overflow: hidden;
+  border: 1px solid #aac9ba; border-radius: 14px;
+  background: repeating-linear-gradient(172deg, #cdebea 0 13px, #e5f6f4 14px 16px, #cdebea 17px 26px);
+}
+.word-path-bank {
+  display: grid; align-self: stretch; place-items: start center; padding-top: 22px;
+  border-inline: 2px solid #aec08b; background: linear-gradient(#edf3d2, #d7e7b6); color: var(--green);
+}
+.word-path-bridge {
+  position: relative; height: 38px; border-block: 2px dashed #668c88; color: #395852;
+}
+.word-path-bridge span {
+  position: absolute; top: calc(100% + 3px); inset-inline: 0;
+  font-size: 13px; font-weight: 700;
+}
+.word-path-bridge.is-built {
+  border-block: 5px solid #805731; color: #54401f;
+  background: repeating-linear-gradient(90deg, #e5bb79 0 12px, #b8844c 13px 15px);
+  box-shadow: 0 3px 0 #486c5366;
+}
+.word-path-bridge.is-built span { font-size: 16px; }
+.word-path-rabbit {
+  position: absolute; top: 50%; left: 8.33%; transform: translate(-50%, -63%) scaleX(-1);
+  font-size: 31px; line-height: 1; transition: left .55s ease-in-out;
+}
+.word-path-board.is-retreating .word-path-rabbit { transform: translate(-50%, -63%); }
+.word-path-board[data-crossed="1"] .word-path-rabbit { left: 50%; }
+.word-path-board[data-crossed="2"] .word-path-rabbit { left: 91.66%; }
+.word-path-status { min-height: 3.2em; color: var(--green); }
+.word-path-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.word-path-tiles button { min-height: 54px; font-size: 23px; }
+.word-path-tiles button[aria-pressed="true"] { background: #dcebdc; border-color: var(--green); }
+@media (prefers-reduced-motion: reduce) { .word-path-rabbit { transition: none; } }
