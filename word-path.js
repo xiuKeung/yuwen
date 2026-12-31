@@ -146,8 +146,7 @@ function renderWordPath(round, level, total, onNext, onSolved) {
         <div class="word-path-bridge" aria-label="第一段桥"><span></span></div>
         <div class="word-path-bridge" aria-label="第二段桥"><span></span></div>
         <span class="word-path-rabbit" aria-hidden="true">
-          <img class="rabbit-rest" src="assets/storybook-rabbit-front.webp" alt="" draggable="false">
-          <img class="rabbit-hop" src="assets/storybook-rabbit.webp" alt="" draggable="false">
+          <span class="rabbit-pose"></span>
         </span>
       </div>
       <p class="word-path-status" role="status"></p>
@@ -169,12 +168,12 @@ function renderWordPath(round, level, total, onNext, onSolved) {
       }];
       for (let hop = 0; hop < 2; hop++) {
         for (const [time, travel, lift, squash] of [
-          [0, 0, 0, 1], [.12, 0, 0, .92], [.47, .48, 24, 1.04],
-          [.84, 1, 0, .91], [1, 1, 0, 1]
+          [0, 0, 0, 1], [.12, 0, 0, .97], [.47, .48, 24, 1.02],
+          [.84, 1, 0, .97], [1, 1, 0, 1]
         ]) {
           if (hop && !time) continue;
           frames.push({
-            offset: .14 + .86 * ((hop + time) / 2),
+            offset: .20 + .80 * ((hop + time) / 2),
             left: (start + distance * (hop + travel) / 2) + "%",
             transform: `translate(-50%, -${97 + lift}%) scaleY(${squash})`,
             easing: time === .12 ? "ease-out" : time === .47 ? "ease-in" : "ease-in-out"
@@ -182,12 +181,14 @@ function renderWordPath(round, level, total, onNext, onSolved) {
         }
       }
       rabbit.classList.add("hopping");
-      await rabbit.animate(frames, 960).finished;
+      const jump = rabbit.animate(frames, 960);
+      jump.playbackRate = 0.9;
+      await jump.finished;
       rabbit.classList.remove("hopping");
       await rabbit.animate([
-        { left: banks[segment] + "%", transform: "translate(-50%, -97%) scale(1.025, .97)" },
+        { left: banks[segment] + "%", transform: "translate(-50%, -97%) scale(1.01, .98)" },
         { left: banks[segment] + "%", transform: "translate(-50%, -97%)" }
-      ], { duration: 180, easing: "ease-out" }).finished;
+      ], { duration: 220, easing: "ease-out" }).finished;
     });
   }
   const bridges = [...body.querySelectorAll(".word-path-bridge")];

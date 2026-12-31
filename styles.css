@@ -906,17 +906,17 @@ button.playback-button {
   aspect-ratio: 220 / 186; transform: translate(-50%, -97%); transform-origin: center 97%;
   filter: drop-shadow(0 2px 1px #34574a59);
 }
-.word-path-rabbit img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
-.word-path-rabbit .rabbit-hop { opacity: 0; scale: .85 .96; }
-.word-path-rabbit.hopping .rabbit-rest { opacity: 0; scale: .78 .94; }
-.word-path-rabbit.hopping .rabbit-hop { opacity: 1; scale: 1; }
+.rabbit-pose {
+  display: block; width: 100%; height: 100%; transform-origin: center bottom;
+  background: url("assets/storybook-rabbit-turn.webp") 0 100% / 400% 100% no-repeat;
+}
+.word-path-rabbit.hopping .rabbit-pose { background-position-x: 100%; }
 @media (prefers-reduced-motion: no-preference) {
-  .word-path-rabbit img {
-    transform-origin: center bottom;
-    transition: opacity 140ms ease-in-out, scale 160ms ease-in-out;
+  .rabbit-pose {
+    transition: background-position-x 180ms steps(3, end);
+    animation: rabbit-breathe 2.8s ease-in-out infinite;
   }
-  .word-path-rabbit .rabbit-rest { animation: rabbit-breathe 2.8s ease-in-out infinite; }
-  @keyframes rabbit-breathe { 50% { transform: rotate(-2deg) scale(.99, 1.035); } }
+  @keyframes rabbit-breathe { 50% { transform: rotate(-1deg) scaleY(1.015); } }
 }
 .word-path-board[data-crossed="1"] .word-path-rabbit { left: 50%; }
 .word-path-board[data-crossed="2"] .word-path-rabbit { left: 90%; }
