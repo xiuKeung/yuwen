@@ -1415,12 +1415,13 @@ document.querySelector(".hero-rabbit-trigger").addEventListener("click", async (
   for (const animation of rabbit.getAnimations()) animation.cancel();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   rabbit.animate(reducedMotion
-    ? [{ opacity: 1 }, { opacity: 1, offset: .88 }, { opacity: 0 }]
+    ? [{ opacity: 1 }, { opacity: 1 }]
     : [
         { opacity: 0, transform: "translate(220%, -20%) scale(.65)" },
         { opacity: 1, transform: "translate(110%, -46%) rotate(-4deg)", offset: .1 },
         { opacity: 1, transform: "translate(0, 0)", offset: .21 },
-        { opacity: 1, transform: "translate(0, 0)", offset: .85 },
-        { opacity: 0, transform: "translate(0, 0)" }
+        { opacity: 1, transform: "translate(0, 0)", offset: .79, easing: "ease-out" },
+        { opacity: 1, transform: "translate(110%, -46%) rotate(4deg)", offset: .9, easing: "ease-in" },
+        { opacity: 1, transform: "translate(220%, -20%) scale(.65)" }
       ], { duration: 2200, easing: "linear" });
 });
