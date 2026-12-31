@@ -164,7 +164,9 @@ function renderWordPath(round, level, total, onNext, onSolved) {
     const distance = banks[segment] - start;
     crossing = crossing.then(async () => {
       if (!rabbit.isConnected) return;
-      const frames = [];
+      const frames = [{
+        offset: 0, left: start + "%", transform: "translate(-50%, -97%)"
+      }];
       for (let hop = 0; hop < 2; hop++) {
         for (const [time, travel, lift, squash] of [
           [0, 0, 0, 1], [.12, 0, 0, .92], [.47, .48, 24, 1.04],
@@ -172,7 +174,7 @@ function renderWordPath(round, level, total, onNext, onSolved) {
         ]) {
           if (hop && !time) continue;
           frames.push({
-            offset: (hop + time) / 2,
+            offset: .14 + .86 * ((hop + time) / 2),
             left: (start + distance * (hop + travel) / 2) + "%",
             transform: `translate(-50%, -${97 + lift}%) scaleY(${squash})`,
             easing: time === .12 ? "ease-out" : time === .47 ? "ease-in" : "ease-in-out"
@@ -180,8 +182,12 @@ function renderWordPath(round, level, total, onNext, onSolved) {
         }
       }
       rabbit.classList.add("hopping");
-      await rabbit.animate(frames, 800).finished;
+      await rabbit.animate(frames, 960).finished;
       rabbit.classList.remove("hopping");
+      await rabbit.animate([
+        { left: banks[segment] + "%", transform: "translate(-50%, -97%) scale(1.025, .97)" },
+        { left: banks[segment] + "%", transform: "translate(-50%, -97%)" }
+      ], { duration: 180, easing: "ease-out" }).finished;
     });
   }
   const bridges = [...body.querySelectorAll(".word-path-bridge")];

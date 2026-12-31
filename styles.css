@@ -93,7 +93,7 @@ h1 { font-size: clamp(32px, 5.5vw, 52px); line-height: 1.18; letter-spacing: -.0
 }
 .hero-rabbit-guest {
   /* Feet land at (49%, 70%) of the illustrated page, on the bridge deck. */
-  position: absolute; left: 39%; bottom: 30%; width: 20%; height: auto;
+  position: absolute; left: 39%; bottom: 30%; width: 20%; height: 40.5%; object-fit: contain; object-position: center bottom;
   opacity: 0; transform-origin: center bottom;
 }
 
@@ -907,12 +907,15 @@ button.playback-button {
   filter: drop-shadow(0 2px 1px #34574a59);
 }
 .word-path-rabbit img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
-.word-path-rabbit .rabbit-hop, .word-path-rabbit.hopping .rabbit-rest { visibility: hidden; }
-.word-path-rabbit.hopping .rabbit-hop { visibility: visible; }
+.word-path-rabbit .rabbit-hop { opacity: 0; scale: .85 .96; }
+.word-path-rabbit.hopping .rabbit-rest { opacity: 0; scale: .78 .94; }
+.word-path-rabbit.hopping .rabbit-hop { opacity: 1; scale: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .word-path-rabbit:not(.hopping) .rabbit-rest {
-    transform-origin: center bottom; animation: rabbit-breathe 2.8s ease-in-out infinite;
+  .word-path-rabbit img {
+    transform-origin: center bottom;
+    transition: opacity 140ms ease-in-out, scale 160ms ease-in-out;
   }
+  .word-path-rabbit .rabbit-rest { animation: rabbit-breathe 2.8s ease-in-out infinite; }
   @keyframes rabbit-breathe { 50% { transform: rotate(-2deg) scale(.99, 1.035); } }
 }
 .word-path-board[data-crossed="1"] .word-path-rabbit { left: 50%; }

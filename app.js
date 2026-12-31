@@ -1405,7 +1405,7 @@ window.addEventListener("load", () => {
 
 document.querySelector(".hero-rabbit-trigger").addEventListener("click", async () => {
   const rabbit = document.querySelector(".hero-rabbit-guest");
-  if (!rabbit.hasAttribute("src")) rabbit.src = "assets/storybook-rabbit.webp";
+  if (!rabbit.hasAttribute("src")) rabbit.src = "assets/storybook-rabbit-front.webp";
   try {
     await rabbit.decode();
   } catch {
