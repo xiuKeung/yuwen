@@ -22,8 +22,6 @@
   <script defer src="calendar.js"></script>
   <script defer src="workshop-words.js"></script>
   <script defer src="workshop.js"></script>
-  <script defer src="bubbles.js"></script>
-  <script defer src="word-path.js"></script>
   <script defer src="app.js"></script>
   <script defer src="install.js"></script>
 </head>
@@ -49,9 +47,7 @@
           <h1>语文探险地图</h1>
           <p class="hero-description" id="hero-description">今天想练听写，还是挑战多音字？</p>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-book"><span class="art-page art-page-left"></span><span class="art-page art-page-right"></span></div>
-        </div>
+        <img class="hero-art" src="assets/storybook-directory.webp" alt="" draggable="false">
       </div>
 
       <div class="offline-tools">
@@ -126,23 +122,23 @@
   <dialog id="station" aria-labelledby="station-title" closedby="none">
     <div class="dialog-header">
       <div><span id="station-type" class="type"></span><h2 id="station-title"></h2></div>
-      <form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+      <form method="dialog"><button class="close" aria-label="关闭"></button></form>
     </div>
     <div id="station-body"></div>
-    <div class="dialog-actions" hidden><button id="finish" class="primary" disabled>完成练习</button></div>
+    <div class="dialog-actions" hidden><button id="finish" class="primary" disabled>返回入口</button></div>
   </dialog>
-  <dialog id="review-exit" aria-labelledby="review-exit-title" aria-describedby="review-exit-description">
-    <h2 id="review-exit-title">退出本次复习？</h2>
-    <p id="review-exit-description">退出后，这次的进度不会保存。</p>
+  <dialog id="practice-exit" aria-labelledby="practice-exit-title" aria-describedby="practice-exit-description">
+    <h2 id="practice-exit-title">退出本次练习？</h2>
+    <p id="practice-exit-description">退出后会返回卡片入口，未完成的进度不会保留。</p>
     <form method="dialog" class="dialog-actions">
-      <button class="primary" value="continue" autofocus>继续复习</button>
-      <button class="secondary" value="exit">退出复习</button>
+      <button class="primary" value="continue" autofocus>继续练习</button>
+      <button class="secondary" value="exit">确认退出</button>
     </form>
   </dialog>
   <dialog id="install-help" aria-labelledby="install-title">
     <div class="dialog-header">
       <h2 id="install-title">添加到主屏幕</h2>
-      <form method="dialog"><button type="submit" class="close" aria-label="关闭安装说明">×</button></form>
+      <form method="dialog"><button type="submit" class="close" aria-label="关闭安装说明"></button></form>
     </div>
     <p></p>
   </dialog>

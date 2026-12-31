@@ -70,6 +70,7 @@ function renderDictionaryStep(steps, index) {
       button.dataset.result = "correct";
       feedback.classList.remove("wrong-answer");
       feedback.textContent = step.reading ? `查到了！「${step.char}」在本课读 ${step.reading}。` : `答对了！${radicalFeedback(step.char)}`;
+      if (index + 1 === steps.length) saveCompletedStation();
       setTimeout(() => {
         if (!dialog.open || !feedback.isConnected) return;
         if (index + 1 < steps.length) return renderDictionaryStep(steps, index + 1);

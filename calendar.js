@@ -2,8 +2,9 @@
 
 const practiceCalendar = (() => {
   const keyPrefix = "zizidao.practice-history.v1:";
-  const unsaved = [];
-  const activityLabels = { bubbles: "汉字泡泡", repair: "汉字修理铺", dictionary: "查字典闯关", dictation: "听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
+  const unsaved = new Map();
+  const sessions = new WeakMap();
+  const activityLabels = { "word-path": "组词搭桥", bubbles: "汉字泡泡", repair: "汉字修理铺", dictionary: "查字典闯关", dictation: "听写", review: "复习", pronunciation: "多音字", recognition: "生字工坊 · 识字", writing: "生字工坊 · 写字" };
   const dateLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short" });
   const monthLabel = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" });
   const daysContainer = document.querySelector("#calendar-days");
@@ -22,10 +23,10 @@ const practiceCalendar = (() => {
   }
 
   function records() {
-    const entries = [...unsaved];
+    const entries = [...unsaved.values()];
     try {
       for (const key of Object.keys(localStorage)) {
-        if (!key.startsWith(keyPrefix)) continue;
+        if (!key.startsWith(keyPrefix) || unsaved.has(key)) continue;
         try {
           const entry = JSON.parse(localStorage.getItem(key));
           if (entry && activityLabels[entry.activity] && Array.isArray(entry.lessons)) entries.push(entry);
@@ -40,19 +41,27 @@ const practiceCalendar = (() => {
   }
 
   function add(activity) {
-    const now = new Date();
-    const entry = {
-      ...activity,
-      day: dateKey(now),
-      time: new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now),
-      completedAt: now.getTime()
-    };
-    try {
+    let session = sessions.get(activity);
+    if (!session) {
+      const now = new Date();
       const suffix = window.crypto?.randomUUID?.() || `${++recordSequence}-${Math.random().toString(36).slice(2)}`;
-      localStorage.setItem(`${keyPrefix}${entry.completedAt}:${suffix}`, JSON.stringify(entry));
+      session = {
+        key: `${keyPrefix}${now.getTime()}:${suffix}`,
+        timestamp: {
+          day: dateKey(now),
+          time: new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now),
+          completedAt: now.getTime()
+        }
+      };
+      sessions.set(activity, session);
+    }
+    const entry = { ...activity, ...session.timestamp };
+    try {
+      localStorage.setItem(session.key, JSON.stringify(entry));
+      unsaved.delete(session.key);
       return true;
     } catch {
-      unsaved.push(entry);
+      unsaved.set(session.key, entry);
       return false;
     }
   }
@@ -178,11 +187,17 @@ const practiceCalendar = (() => {
         title.textContent = [entry.unit, entry.lessons.join("、")].filter(Boolean).join(" · ");
         const detail = document.createElement("span");
         const source = label === `生字工坊 · ${entry.source}` ? "" : entry.source;
-        detail.textContent = [entry.time, entry.course, source, `${entry.count} 题`].filter(Boolean).join(" · ");
+        const count = entry.activity === "word-path" ? `完成 ${entry.count} 关` : `${entry.count} 题`;
+        detail.textContent = [entry.time, entry.course, source, count].filter(Boolean).join(" · ");
         item.append(title, detail);
         if (entry.charactersPracticed?.length) {
           const words = document.createElement("span");
           words.textContent = `练习字：${entry.charactersPracticed.join("、")}`;
+          item.append(words);
+        }
+        if (entry.wordsPracticed?.length) {
+          const words = document.createElement("span");
+          words.textContent = `拼出的词：${entry.wordsPracticed.join("、")}`;
           item.append(words);
         }
         appendResult(item, entry);

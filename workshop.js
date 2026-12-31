@@ -284,7 +284,7 @@ function renderWorkshopRecognition(questions, lesson, mode) {
         feedback.textContent = listening ? "答对了！" : `答对了！「${entry.text}」读 ${entry.pinyin}。`;
         for (const button of choices.children) button.disabled = true;
         const showReviewCard = mode === "review" && !retry && !listening;
-        if (showReviewCard) confirmWorkshopReviewExit = true;
+        if (!hasNext && (retry || !mistakes.size)) saveRecognitionResult();
         window.setTimeout(() => {
           if (!dialog.open || !feedback.isConnected) return;
           pinyinPlayback.stop();
@@ -309,12 +309,16 @@ function renderWorkshopRecognition(questions, lesson, mode) {
     if (listening) read({ text: word, pinyin: audio });
   }
 
-  function showResult() {
+  function saveRecognitionResult() {
     activePractice.mistakes = [...mistakes].map(([question, selections]) => ({
       text: question.word,
       answer: question.answer,
       choices: [...selections]
     }));
+    saveCompletedStation();
+  }
+
+  function showResult() {
     body.innerHTML = `
       <div class="workshop-round">
         <h3>识字练习完成</h3>
@@ -503,6 +507,7 @@ function renderWorkshopWriting(lesson) {
       handwriting.hidden = false;
       stopHandwriting = mountWorkshopHandwriting(handwriting, word, assessment => {
         result.handwriting = assessment;
+        saveWritingResult();
         leaveHandwriting();
         queueReading();
       }, leaveHandwriting);
@@ -512,6 +517,7 @@ function renderWorkshopWriting(lesson) {
 
     pinyinCheck.addEventListener("change", () => {
       result.pinyinWrong = pinyinCheck.checked;
+      saveWritingResult();
     });
     previous.addEventListener("click", () => showWord(index - 1));
     next.addEventListener("click", advance);
@@ -520,12 +526,17 @@ function renderWorkshopWriting(lesson) {
     queueReading();
   }
 
+  function saveWritingResult() {
+    if (!results.every(item => item.handwriting)) return;
+    activePractice.mistakes = words.flatMap((word, index) =>
+      results[index].pinyinWrong ? [{ text: word.text, pinyin: word.pinyin, kinds: ["拼音"] }] : []);
+    saveCompletedStation();
+  }
+
   function showResult() {
     stopReading();
     stopDemo();
     subtitle.textContent = lessonInfo;
-    activePractice.mistakes = words.flatMap((word, index) =>
-      results[index].pinyinWrong ? [{ text: word.text, pinyin: word.pinyin, kinds: ["拼音"] }] : []);
     body.innerHTML = `
       <div class="workshop-round">
         <h3>写字练习完成</h3>

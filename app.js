@@ -6,7 +6,7 @@ const stations = [
   { id: "review", name: "多音字练习", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
   { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" },
   { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "玩", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" },
-  { id: "word-path", name: "组词铺路", type: "试玩", icon: "词", tint: "#e8ecd6", summary: "拼词搭桥，送小兔过河" }
+  { id: "word-path", name: "组词搭桥", type: "试玩", icon: "词", tint: "#e8ecd6", summary: "拼词搭桥，送小兔过河" }
 ];
 
 const storageKey = "zizidao.unit-practice.v1";
@@ -22,7 +22,7 @@ const availableCourse = "2-upper";
 const cardList = document.querySelector("#cards");
 let activeStation;
 let activePractice;
-let confirmWorkshopReviewExit = false;
+let practiceInProgress = false;
 let practiceHistory;
 let practiceScrollY = 0;
 
@@ -448,16 +448,19 @@ function setFinishAvailable(available) {
 }
 
 function enterStationPractice(opener, cleanup) {
+  dialog.classList.remove("station-entry");
+  practiceInProgress = true;
   const setup = [...body.children];
   const title = document.querySelector("#station-title");
   const subtitle = document.querySelector("#station-type");
   const setupTitle = title.textContent;
   const setupSubtitle = subtitle.textContent;
   stationPractice = () => {
+    dialog.classList.add("station-entry");
     cleanup?.();
     pinyinPlayback.stop();
     activePractice = undefined;
-    confirmWorkshopReviewExit = false;
+    practiceInProgress = false;
     stationPractice = undefined;
     setFinishAvailable(false);
     title.textContent = setupTitle;
@@ -477,12 +480,18 @@ function startPracticeRecord(activity, lessons, count, source = "") {
     count,
     source
   };
-  if (activity !== "review") activePractice.mistakes = [];
+  if (!["review", "word-path"].includes(activity)) activePractice.mistakes = [];
+}
+
+function markPracticeFinished() {
+  practiceInProgress = false;
+  if (practiceExit.open) practiceExit.close();
 }
 
 function finishPracticeRecord() {
   if (!activePractice) return "";
   const saved = practiceCalendar.add(activePractice);
+  markPracticeFinished();
   activePractice = undefined;
   return saved ? "" : " 浏览器无法保存学习记录，刷新后可能丢失。";
 }
@@ -839,7 +848,7 @@ function writingPrompts(lesson) {
 
 function createWordReader(feedback, isOpen = () => dialog.open) {
   let revision = 0;
-  return function read(entry, onEnd) {
+  return function read(entry, onEnd, onError) {
     const current = ++revision;
     const isCurrent = () => current === revision && feedback.isConnected && isOpen();
     feedback.textContent = typeof pinyinAudioBank === "undefined" ? "正在加载读音…" : "";
@@ -849,9 +858,11 @@ function createWordReader(feedback, isOpen = () => dialog.open) {
         onEnd?.();
       }
     }, entry.spokenText || entry.text).catch(error => {
-      if (isCurrent()) feedback.textContent = error.message === "missing-pinyin"
+      if (!isCurrent()) return;
+      feedback.textContent = error.message === "missing-pinyin"
         ? "这项缺少可用的书面读音，请核对拼音。"
         : "没能播放书面读音，请再点一次听读。";
+      onError?.();
     });
   };
 }
@@ -921,6 +932,7 @@ function renderDictationReview(words) {
 }
 
 function renderDictation(words, retry = false) {
+  if (retry) practiceInProgress = true;
   setFinishAvailable(false);
   body.innerHTML = `
     <p>听到字词后，在纸上写字和拼音。写完一题，再点「下一个」。</p>
@@ -1031,6 +1043,7 @@ function renderCorrection(words, isRetry) {
             activePractice.mistakes = words.filter(entry => mistakes.has(entry)).map(entry => ({
               text: entry.text, pinyin: entry.pinyin, characters: mistakes.get(entry)
             }));
+            saveCompletedStation();
           }
         });
         label.append(checkbox, `${kind}错`);
@@ -1044,6 +1057,8 @@ function renderCorrection(words, isRetry) {
   }
 
   retry.addEventListener("click", () => renderDictation(words.filter(word => mistakes.has(word)), true));
+  if (isRetry) markPracticeFinished();
+  else saveCompletedStation();
   setFinishAvailable(true);
   body.querySelector("#correction-title").focus();
 }
@@ -1155,6 +1170,7 @@ function renderPronunciation(examples, { index = 0, mistakes = new Set(), retry 
       feedback.classList.remove("wrong-answer");
       feedback.textContent = `答对了！这里的「${example.character}」读 ${example.answer}。`;
       for (const option of options) option.disabled = true;
+      if (index + 1 === examples.length && !mistakes.size) saveCompletedStation();
       window.setTimeout(() => {
         if (!dialog.open || !feedback.isConnected) return;
         if (index + 1 < examples.length) {
@@ -1174,16 +1190,39 @@ function renderPronunciation(examples, { index = 0, mistakes = new Set(), retry 
 
 function openStation(station) {
   activeStation = station;
+  dialog.classList.add("station-entry");
   stationPractice = undefined;
   activePractice = undefined;
   dialog.classList.toggle("dictation", station.id === "dictation");
   dialog.classList.toggle("pronunciation", station.id === "review");
+  dialog.classList.toggle("storybook-game", ["bubbles", "word-path"].includes(station.id));
   dialog.classList.toggle("workshop", ["copy", "dictionary", "bubbles", "word-path"].includes(station.id));
   document.querySelector("#station-title").textContent = station.name;
   document.querySelector("#station-type").textContent = `${currentUnit().name} · ${station.type}`;
   const exercises = currentUnit()[station.id];
-  if (station.id === "bubbles") renderBubbleSetup();
-  if (station.id === "word-path") renderWordPathSetup(currentUnit());
+  if (["bubbles", "word-path"].includes(station.id)) {
+    const loading = document.createElement("p");
+    loading.setAttribute("role", "status");
+    body.replaceChildren(loading);
+    function loadGame() {
+      loading.textContent = "正在打开游戏…";
+      loadPracticeScript(station.id + ".js").then(() => {
+        if (!dialog.open || !loading.isConnected) return;
+        if (station.id === "bubbles") renderBubbleSetup();
+        else renderWordPathSetup(currentUnit());
+        body.querySelector("#workshop-lesson summary")?.focus();
+      }).catch(() => {
+        if (!dialog.open || !loading.isConnected) return;
+        const retry = document.createElement("button");
+        retry.className = "secondary";
+        retry.textContent = "重新加载";
+        retry.onclick = loadGame;
+        loading.textContent = "游戏加载失败。";
+        loading.append(retry);
+      });
+    }
+    loadGame();
+  }
   if (station.id === "dictionary") renderDictionarySetup(currentUnit());
   if (station.id === "copy") renderWorkshopSetup(currentUnit());
   if (station.id === "dictation") renderDictationSetup(currentUnit());
@@ -1248,38 +1287,41 @@ unitSelect.addEventListener("change", event => {
   renderMap();
 });
 
-finish.addEventListener("click", () => {
-  if (!dialog.open || finish.disabled) return;
-  const historyMessage = finishPracticeRecord();
-  confirmWorkshopReviewExit = false;
+function saveCompletedStation() {
+  if (!activePractice) return;
+  const saved = practiceCalendar.add(activePractice);
+  markPracticeFinished();
   const key = completionKey(activeStation);
-  const earned = !completed.has(key);
+  const announcement = document.querySelector("#announcement");
+  announcement.textContent = saved ? "练习已完成。" : "浏览器无法保存学习记录，刷新后可能丢失。";
+  if (completed.has(key)) return;
   completed.add(key);
-  let storageMessage = "";
   try {
     localStorage.setItem(storageKey, JSON.stringify([...completed]));
+    if (saved) announcement.textContent = "获得一颗星！";
   } catch {
-    storageMessage = " 浏览器无法保存进度，刷新后可能丢失。";
+    announcement.textContent += " 浏览器无法保存星星。";
   }
   renderMap();
-  document.querySelector("#announcement").textContent = earned
-    ? `获得一颗星！${storageMessage}${historyMessage}`
-    : `练习完成。${storageMessage}${historyMessage}`;
+}
+
+finish.addEventListener("click", () => {
+  if (!dialog.open || finish.disabled) return;
   if (stationPractice) stationPractice();
   else dialog.close();
 });
 
-const reviewExit = document.querySelector("#review-exit");
+const practiceExit = document.querySelector("#practice-exit");
 dialog.querySelector('form[method="dialog"]').addEventListener("submit", event => {
   if (!stationPractice) return;
   event.preventDefault();
-  if (confirmWorkshopReviewExit) reviewExit.showModal();
+  if (practiceInProgress) practiceExit.showModal();
   else stationPractice();
 });
-reviewExit.querySelector("form").addEventListener("submit", event => {
+practiceExit.querySelector("form").addEventListener("submit", event => {
   if (event.submitter?.value !== "exit") return;
   event.preventDefault();
-  reviewExit.close();
+  practiceExit.close();
   stationPractice();
 });
 dialog.addEventListener("cancel", event => event.preventDefault());
@@ -1290,7 +1332,7 @@ window.addEventListener("popstate", () => {
 });
 
 dialog.addEventListener("close", () => {
-  confirmWorkshopReviewExit = false;
+  practiceInProgress = false;
   document.documentElement.style.removeProperty("--practice-scroll-offset");
   window.scrollTo({ top: practiceScrollY, behavior: "instant" });
   if (practiceHistory && history.state?.zizidaoPractice) history.back();
