@@ -145,7 +145,10 @@ function renderWordPath(round, level, total, onNext, onSolved) {
       <div class="word-path-board" data-crossed="0" aria-label="过河路线">
         <div class="word-path-bridge" aria-label="第一段桥"><span></span></div>
         <div class="word-path-bridge" aria-label="第二段桥"><span></span></div>
-        <img class="word-path-rabbit" src="assets/storybook-rabbit.webp" alt="" draggable="false">
+        <span class="word-path-rabbit" aria-hidden="true">
+          <img class="rabbit-rest" src="assets/storybook-rabbit-front.webp" alt="" draggable="false">
+          <img class="rabbit-hop" src="assets/storybook-rabbit.webp" alt="" draggable="false">
+        </span>
       </div>
       <p class="word-path-status" role="status"></p>
       <div class="word-path-tiles" role="group" aria-label="字牌"></div>
@@ -176,7 +179,9 @@ function renderWordPath(round, level, total, onNext, onSolved) {
           });
         }
       }
+      rabbit.classList.add("hopping");
       await rabbit.animate(frames, 800).finished;
+      rabbit.classList.remove("hopping");
     });
   }
   const bridges = [...body.querySelectorAll(".word-path-bridge")];

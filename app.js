@@ -5,7 +5,7 @@ const stations = [
   { id: "dictation", name: "词语听写", type: "听写", icon: "听", tint: "#dfece4", summary: "逐词听写，整组交卷后订正" },
   { id: "review", name: "多音字练习", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
   { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" },
-  { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "玩", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" },
+  { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "玩", tint: "#e1eff1", summary: "打泡泡，认汉字、拼音和部首" },
   { id: "word-path", name: "组词搭桥", type: "组词", icon: "词", tint: "#e8ecd6", summary: "拼词搭桥，送小兔过河" }
 ];
 
@@ -1402,3 +1402,25 @@ window.addEventListener("load", () => {
   if (window.requestIdleCallback) window.requestIdleCallback(warmPracticeScripts, { timeout: 2500 });
   else window.setTimeout(warmPracticeScripts, 500);
 }, { once: true });
+
+document.querySelector(".hero-rabbit-trigger").addEventListener("click", async () => {
+  const rabbit = document.querySelector(".hero-rabbit-guest");
+  if (!rabbit.hasAttribute("src")) rabbit.src = "assets/storybook-rabbit.webp";
+  try {
+    await rabbit.decode();
+  } catch {
+    rabbit.removeAttribute("src");
+    return;
+  }
+  for (const animation of rabbit.getAnimations()) animation.cancel();
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  rabbit.animate(reducedMotion
+    ? [{ opacity: 1 }, { opacity: 1, offset: .88 }, { opacity: 0 }]
+    : [
+        { opacity: 0, transform: "translate(220%, -20%) scale(.65)" },
+        { opacity: 1, transform: "translate(110%, -46%) rotate(-4deg)", offset: .1 },
+        { opacity: 1, transform: "translate(0, 0)", offset: .21 },
+        { opacity: 1, transform: "translate(0, 0)", offset: .85 },
+        { opacity: 0, transform: "translate(0, 0)" }
+      ], { duration: 2200, easing: "linear" });
+});
