@@ -27,10 +27,11 @@ function loadPracticeAsset(key) {
   return loadPracticeScript(practiceAssets[key]);
 }
 
-function loadPracticeScript(path) {
+function loadPracticeScript(path, priority = "auto") {
   if (!pendingScripts.has(path)) {
     pendingScripts.set(path, new Promise((resolve, reject) => {
       const script = document.createElement("script");
+      script.fetchPriority = priority;
       script.src = path;
       script.onload = resolve;
       script.onerror = () => {
@@ -42,4 +43,13 @@ function loadPracticeScript(path) {
     }));
   }
   return pendingScripts.get(path);
+}
+
+function warmPracticeScripts() {
+  const connection = navigator.connection;
+  if (document.hidden || connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType)) return;
+  for (const path of ["bubbles.js", "word-path.js", "workshop-handwriting.js"]) {
+    // A failed background request can be retried when the child opens the activity.
+    loadPracticeScript(path, "low").catch(() => {});
+  }
 }

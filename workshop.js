@@ -39,7 +39,7 @@ function renderWorkshopSetup(unit) {
       }
       status.textContent = "正在加载笔顺…";
       try {
-        await Promise.all([loadPracticeAsset("writer"), loadPracticeAsset("strokes")]);
+        await Promise.all([loadPracticeScript("workshop-handwriting.js"), loadPracticeAsset("writer"), loadPracticeAsset("strokes")]);
       } catch {
         for (const button of buttons) button.disabled = false;
         status.textContent = "笔顺加载失败，请再点一次写字练习。";

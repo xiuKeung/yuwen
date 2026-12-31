@@ -279,10 +279,10 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   display: grid;
   gap: 5px;
   padding: 9px 6px 6px;
-  border: 1px solid #d7e4f5;
+  border: 1px solid #d0c09b;
   border-radius: 12px;
-  background: #edf4ff;
-  color: #124ba8;
+  background: #f5edda;
+  color: #354d3b;
 }
 .pronunciation-overview strong { font-size: 24px; line-height: 1.25; }
 .pronunciation-overview button {
@@ -291,13 +291,13 @@ body:has(#station[open]) { position: fixed; inset-inline: 0; top: var(--practice
   align-items: center;
   min-height: 42px;
   padding: 4px;
-  border: 1px solid #dae5f5;
+  border: 1px solid #dfd3b7;
   border-radius: 8px;
-  background: var(--surface);
-  color: inherit;
+  background: #fffaf0;
+  color: #485d45;
   font-size: 14px;
 }
-.pronunciation-overview button:hover { background: #dceaff; }
+.pronunciation-overview button:hover, .pronunciation-overview button:active { background: #e3ead7; border-color: #9cae8b; }
 .pronunciation-overview button span:last-child { color: var(--ink); font-weight: 750; }
 :is(.dictation, .pronunciation, .workshop) .dialog-actions { justify-content: center; }
 @media (max-width: 620px) {
@@ -470,8 +470,17 @@ button.playback-button {
 .textbook {
   margin-top: 24px;
   padding: 18px clamp(14px, 3vw, 32px);
-  background: var(--surface);
-  border-block: 1px solid #c8d1c3;
+}
+.textbook, #book-sections section {
+  background: #fffbef;
+  border: 1px solid #d2c5a7;
+  border-radius: 8px 13px 11px 9px;
+  box-shadow: inset 0 0 0 3px #fffbef, inset 0 0 0 4px #e6dcc5;
+}
+.textbook-directory .section-link, #book-view .section-link {
+  border-color: #cdbf9d;
+  background: #faf3df;
+  color: #354d3b;
 }
 .textbook-directory { position: relative; }
 #textbook > summary { padding-inline-end: 6rem; min-height: 36px; }
@@ -485,14 +494,15 @@ button.playback-button {
   box-shadow: 0 2px 8px #173d3325;
 }
 #book-search-tools { display: flex; gap: 8px; margin-bottom: 8px; }
-#book-search { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #afc3b6; border-radius: 10px; color: var(--ink); background: var(--surface); font: inherit; }
+#book-search { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #cdbf9d; border-radius: 9px; color: var(--ink); background: #fffaf0; font: inherit; }
 #book-search-status { margin: 0; color: var(--muted); font-size: 14px; }
+#book-title, #book-sections h2, #book-sections h3 { font-family: "Songti SC", "SimSun", serif; color: #354d3b; }
 #book-title { margin: 0; font-size: clamp(22px, 4vw, 34px); }
 .book-navigation {
   position: sticky; top: 0; z-index: 2; display: flex; gap: 8px;
   padding-block: 8px; background: var(--paper); border-bottom: 1px solid var(--line);
 }
-#book-sections section { padding: 16px clamp(12px, 3vw, 28px); background: var(--surface); }
+#book-sections section { margin-top: 12px; padding: 16px clamp(12px, 3vw, 28px); }
 #book-sections h2 { scroll-margin-top: 68px; margin: 0; color: var(--green); }
 #book-sections h3 { margin: 18px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .textbook summary { color: var(--green); cursor: pointer; list-style: none; }
@@ -530,7 +540,7 @@ button.playback-button {
 }
 .lesson-count { color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
 .textbook-entries { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; }
-.textbook-entries li { background: #f6f5ee; border-radius: 5px; }
+.textbook-entries li { background: #f8f0dd; border-radius: 5px; box-shadow: inset 0 0 0 1px #ded0b2; }
 .textbook-entries button {
   display: block;
   min-width: 44px;

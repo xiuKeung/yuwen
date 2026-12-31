@@ -6,7 +6,7 @@ const stations = [
   { id: "review", name: "多音字练习", type: "多音字", icon: "音", tint: "#eee6f7", summary: "在句子里选出正确读音" },
   { id: "dictionary", name: "查字典闯关", type: "部首查字", icon: "查", tint: "#f4e4d6", summary: "找部首，数部首外的笔画" },
   { id: "bubbles", name: "汉字泡泡", type: "字泡闯关", icon: "玩", tint: "#e1eff1", summary: "瞄准字泡，碰墙反弹" },
-  { id: "word-path", name: "组词搭桥", type: "试玩", icon: "词", tint: "#e8ecd6", summary: "拼词搭桥，送小兔过河" }
+  { id: "word-path", name: "组词搭桥", type: "组词", icon: "词", tint: "#e8ecd6", summary: "拼词搭桥，送小兔过河" }
 ];
 
 const storageKey = "zizidao.unit-practice.v1";
@@ -617,7 +617,6 @@ function renderDictationSetup(unit) {
   const selectedLesson = () => unit.lessons.find(lesson => lesson.id === lessonSelect.value);
   function updateSources() {
     const lesson = selectedLesson();
-    document.querySelector("#station-type").textContent = `${unit.name} · ${lessonLabel(lesson)} · 听写`;
     const words = lessonWords(unitId, lesson);
     const choices = [{ value: "writing", label: `写字表（${lesson.writing.length} 题）` }];
     if (words.length) choices.unshift({ value: "words", label: `词语表（${words.length} 题）` });
@@ -640,7 +639,7 @@ function renderDictationSetup(unit) {
     start.textContent = isReviewMode() ? "进入复习" : "进入听写";
     document.querySelector("#station-type").textContent = isFree
       ? "自由模式"
-      : `${unit.name} · ${lessonLabel(selectedLesson())} · 听写`;
+      : `${unit.name} · 听写`;
   }
   modes.addEventListener("change", updateMode);
   form.addEventListener("submit", event => {
@@ -657,6 +656,7 @@ function renderDictationSetup(unit) {
 function startDictationPractice(review, words, lessons, source, opener) {
   if (!words.length) return;
   enterStationPractice(opener);
+  if (lessons.length) document.querySelector("#station-type").textContent = `${currentUnit().name} · ${lessons.map(lessonLabel).join("、")} · 听写`;
   pinyinPlayback.prepare().catch(() => {});
   pinyinPlayback.stop();
   startPracticeRecord(review ? "review" : "dictation", lessons, words.length, source);
@@ -1198,7 +1198,7 @@ function openStation(station) {
   dialog.classList.toggle("storybook-game", ["bubbles", "word-path"].includes(station.id));
   dialog.classList.toggle("workshop", ["copy", "dictionary", "bubbles", "word-path"].includes(station.id));
   document.querySelector("#station-title").textContent = station.name;
-  document.querySelector("#station-type").textContent = `${currentUnit().name} · ${station.type}`;
+  document.querySelector("#station-type").textContent = [currentUnit().name, station.type].filter(Boolean).join(" · ");
   const exercises = currentUnit()[station.id];
   if (["bubbles", "word-path"].includes(station.id)) {
     const loading = document.createElement("p");
@@ -1397,3 +1397,8 @@ for (const [index, lessons] of textbookUnits.entries()) {
 }
 renderMap();
 renderView();
+
+window.addEventListener("load", () => {
+  if (window.requestIdleCallback) window.requestIdleCallback(warmPracticeScripts, { timeout: 2500 });
+  else window.setTimeout(warmPracticeScripts, 500);
+}, { once: true });

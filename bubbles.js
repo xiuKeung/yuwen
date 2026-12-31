@@ -47,7 +47,6 @@ function bubbleQuestions(lesson) {
 function renderBubbleSetup() {
   setFinishAvailable(false);
   body.innerHTML = `<form class="workshop-setup"><p class="bubble-count"></p>
-    <p>点答案泡泡直接发射，也可以拖动瞄准，松手发射。</p>
     <button class="primary">开始打泡泡</button></form>`;
   const form = body.querySelector("form");
   const selected = addLessonPicker(form, currentUnit().lessons, preview);
